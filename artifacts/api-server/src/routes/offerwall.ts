@@ -1,8 +1,119 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { createHmac } from "crypto";
+import * as https from "https";
+import * as zlib from "zlib";
 import { db, userProfilesTable, notificationsTable, conversionsTable, platformSettingsTable, offerwallNetworksTable } from "@workspace/db";
 import { eq, sql } from "drizzle-orm";
 import { logger } from "../lib/logger";
+
+const BROWSER_HEADERS: Record<string, string> = {
+  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
+  "Accept-Language": "en-US,en;q=0.9",
+  "Accept-Encoding": "gzip, deflate, br",
+  "Sec-CH-UA": '"Not A(Brand";v="99", "Google Chrome";v="121", "Chromium";v="121"',
+  "Sec-CH-UA-Mobile": "?0",
+  "Sec-CH-UA-Platform": '"Windows"',
+  "Upgrade-Insecure-Requests": "1",
+  "Cache-Control": "max-age=0",
+};
+
+interface FetchResult {
+  body: string;
+  status: number;
+  headers: Record<string, string | string[]>;
+  rawCookies: string[];
+}
+
+function http11Get(url: string, extraHeaders: Record<string, string> = {}): Promise<FetchResult> {
+  return new Promise((resolve, reject) => {
+    const u = new URL(url);
+    const options: https.RequestOptions = {
+      hostname: u.hostname,
+      path: u.pathname + u.search,
+      method: "GET",
+      headers: {
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
+        "Sec-Fetch-Dest": "document",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Site": "none",
+        "Sec-Fetch-User": "?1",
+        ...BROWSER_HEADERS,
+        ...extraHeaders,
+      },
+    };
+    const req = https.request(options, (res) => {
+      const enc = res.headers["content-encoding"];
+      let stream: NodeJS.ReadableStream = res;
+      if (enc === "gzip") stream = res.pipe(zlib.createGunzip());
+      else if (enc === "br") stream = res.pipe(zlib.createBrotliDecompress());
+      else if (enc === "deflate") stream = res.pipe(zlib.createInflate());
+      const chunks: Buffer[] = [];
+      stream.on("data", (c: Buffer) => chunks.push(c));
+      stream.on("end", () => resolve({
+        body: Buffer.concat(chunks).toString("utf-8"),
+        status: res.statusCode ?? 0,
+        headers: res.headers as Record<string, string | string[]>,
+        rawCookies: (res.headers["set-cookie"] as string[] | undefined) ?? [],
+      }));
+      stream.on("error", reject);
+    });
+    req.on("error", reject);
+    req.setTimeout(15000, () => { req.destroy(); reject(new Error("timeout")); });
+    req.end();
+  });
+}
+
+function http11Post(url: string, body: string, extraHeaders: Record<string, string> = {}): Promise<FetchResult> {
+  return new Promise((resolve, reject) => {
+    const u = new URL(url);
+    const buf = Buffer.from(body, "utf-8");
+    const options: https.RequestOptions = {
+      hostname: u.hostname,
+      path: u.pathname + u.search,
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Content-Length": buf.length,
+        "Accept": "application/json, text/javascript, */*; q=0.01",
+        "X-Livewire": "true",
+        "X-Requested-With": "XMLHttpRequest",
+        "X-CSRF-TOKEN": "",
+        "Sec-Fetch-Dest": "empty",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Site": "same-origin",
+        ...BROWSER_HEADERS,
+        ...extraHeaders,
+      },
+    };
+    const req = https.request(options, (res) => {
+      const enc = res.headers["content-encoding"];
+      let stream: NodeJS.ReadableStream = res;
+      if (enc === "gzip") stream = res.pipe(zlib.createGunzip());
+      else if (enc === "br") stream = res.pipe(zlib.createBrotliDecompress());
+      else if (enc === "deflate") stream = res.pipe(zlib.createInflate());
+      const chunks: Buffer[] = [];
+      stream.on("data", (c: Buffer) => chunks.push(c));
+      stream.on("end", () => resolve({
+        body: Buffer.concat(chunks).toString("utf-8"),
+        status: res.statusCode ?? 0,
+        headers: res.headers as Record<string, string | string[]>,
+        rawCookies: (res.headers["set-cookie"] as string[] | undefined) ?? [],
+      }));
+      stream.on("error", reject);
+    });
+    req.on("error", reject);
+    req.setTimeout(15000, () => { req.destroy(); reject(new Error("timeout")); });
+    req.write(buf);
+    req.end();
+  });
+}
+
+function parseCookieHeader(rawCookies: string[]): string {
+  return rawCookies
+    .map((c) => c.split(";")[0].trim())
+    .filter(Boolean)
+    .join("; ");
+}
 
 const router: IRouter = Router();
 
@@ -52,118 +163,194 @@ router.get("/offerwall/adtowall-url", (req: Request, res: Response) => {
     return;
   }
 
-  const userId = encodeURIComponent(req.user.id);
-  const url = wallId.startsWith("http://") || wallId.startsWith("https://")
-    ? wallId.replace(/\/[^/]*$/, `/${userId}`)
-    : `https://adtowall.com/${wallId}/${userId}`;
-  res.json({ url });
+  const proto = req.headers["x-forwarded-proto"] ?? req.protocol ?? "https";
+  const host = req.headers["x-forwarded-host"] ?? req.headers.host ?? "winwi.site";
+  const proxyUrl = `${proto}://${host}/api/offerwall/adtowall-proxy`;
+  res.json({ url: proxyUrl });
 });
 
-// Proxy route — fetches AdToWall's wall page server-side, patches Livewire's
-// error handling so the 500 on /livewire/message/offerwall doesn't reload the
-// page, and serves it from our domain so cookies work correctly.
+// Proxy route — fetches AdToWall's wall page via HTTP/1.1 (bypasses Cloudflare
+// bot detection), server-side renders the Livewire offers, injects a relay
+// patch so all subsequent Livewire AJAX calls route through our relay endpoint.
 router.get("/offerwall/adtowall-proxy", async (req: Request, res: Response) => {
   if (!req.isAuthenticated()) {
-    res.status(401).send("<h1>Unauthorized</h1>");
+    res.status(401).send("<!DOCTYPE html><html><body><h2>Please log in to access the offerwall.</h2></body></html>");
     return;
   }
 
   const wallId = process.env.ADTOWALL_WALL_ID;
   if (!wallId) {
-    res.status(503).send("<h1>AdTowall not configured</h1>");
+    res.status(503).send("<!DOCTYPE html><html><body><h2>AdToWall not configured.</h2></body></html>");
     return;
   }
 
-  const userId = (req.query.uid as string) || encodeURIComponent(req.user.id);
+  const userId = encodeURIComponent(req.user.id);
   const wallUrl = wallId.startsWith("http://") || wallId.startsWith("https://")
     ? wallId.replace(/\/[^/]*$/, `/${userId}`)
     : `https://adtowall.com/${wallId}/${userId}`;
 
   try {
-    const upstream = await fetch(wallUrl, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.9",
-      },
-    });
+    // Step 1: Fetch the wall page via HTTP/1.1 to bypass Cloudflare IP detection
+    const pageRes = await http11Get(wallUrl, { Referer: "https://google.com/" });
 
-    if (!upstream.ok && upstream.status !== 200) {
-      res.status(502).send(`<h1>Offerwall unavailable (upstream ${upstream.status})</h1>`);
+    if (pageRes.status !== 200) {
+      logger.warn({ status: pageRes.status, url: wallUrl }, "AdToWall upstream non-200");
+      res.status(502).send(`<!DOCTYPE html><html><body><h2>Offerwall unavailable (${pageRes.status}). Please try again later.</h2></body></html>`);
       return;
     }
 
-    let html = await upstream.text();
+    let html = pageRes.body;
+    const cookies = parseCookieHeader(pageRes.rawCookies);
 
-    // Rewrite absolute-root-relative and protocol-relative URLs so that assets,
-    // styles and scripts resolve correctly against adtowall.com.
-    html = html.replace(/<head>/i, '<head>\n<base href="https://adtowall.com/">');
+    // Step 2: Extract Livewire fingerprint/checksum from the page so we can
+    //         server-side render the offers (initial data has offers:[])
+    let preRenderedHtml: string | null = null;
+    try {
+      const match = html.match(/wire:initial-data="([^"]*)"/);
+      if (match) {
+        const lwData = JSON.parse(match[1].replace(/&quot;/g, '"'));
+        const lwPayload = JSON.stringify({
+          fingerprint: lwData.fingerprint,
+          serverMemo: lwData.serverMemo,
+          updates: [],
+        });
+        const lwRes = await http11Post(
+          "https://adtowall.com/livewire/message/offerwall",
+          lwPayload,
+          {
+            Cookie: cookies,
+            Referer: wallUrl,
+            Origin: "https://adtowall.com",
+          }
+        );
+        if (lwRes.status === 200) {
+          const lwJson = JSON.parse(lwRes.body);
+          if (lwJson?.effects?.html) {
+            preRenderedHtml = lwJson.effects.html;
+          }
+        }
+      }
+    } catch (lwErr) {
+      logger.warn({ lwErr }, "AdToWall Livewire pre-render failed, serving static page");
+    }
 
-    // Patch injected before livewire.js — suppresses the automatic page-reload
-    // that Livewire v2 triggers when its /livewire/message/* AJAX call returns
-    // 500 or fails due to CORS (cross-origin when loaded via our proxy).
-    const livewirePatch = `
+    // Step 3: If we have pre-rendered HTML, inject it into the page to replace
+    //         the empty Livewire placeholder so offers are visible immediately.
+    if (preRenderedHtml) {
+      // The Livewire component container: <div wire:id="...">...</div>
+      // Replace its contents with the pre-rendered offer HTML.
+      html = html.replace(
+        /(<div[^>]+wire:id="[^"]*"[^>]*>)([\s\S]*?)(<\/div>(?=\s*<\/div>))/,
+        (_m: string, open: string, _inner: string, close: string) =>
+          open + preRenderedHtml + close
+      );
+    }
+
+    // Step 4: Add <base> tag so all relative URLs resolve to adtowall.com
+    html = html.replace(/(<head[^>]*>)/i, '$1\n<base href="https://adtowall.com/">');
+
+    // Step 5: Determine our relay URL so the browser routes Livewire AJAX here
+    const proto = req.headers["x-forwarded-proto"] ?? req.protocol ?? "https";
+    const host = req.headers["x-forwarded-host"] ?? req.headers.host ?? "winwi.site";
+    const relayUrl = `${proto}://${host}/api/offerwall/adtowall-livewire`;
+
+    // Step 6: Inject relay patch — redirects all Livewire XHR to our relay
+    const relayPatch = `
 <script>
 (function () {
   "use strict";
-  // Intercept XHR so that any Livewire AJAX failure does NOT reload the page.
+  var RELAY = ${JSON.stringify(relayUrl)};
   var _open = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function (method, url) {
-    if (typeof url === "string" && url.indexOf("livewire") !== -1) {
-      this.__isLivewire = true;
+    if (typeof url === "string" && url.indexOf("/livewire/") !== -1) {
+      this.__livewireUrl = url;
+      return _open.call(this, method, RELAY, true);
     }
     return _open.apply(this, arguments);
   };
 
-  var _send = XMLHttpRequest.prototype.send;
-  XMLHttpRequest.prototype.send = function (body) {
-    if (this.__isLivewire) {
-      var self = this;
-      // After the real request completes (or errors), fake a no-op 200 so
-      // Livewire's error handler never fires.
-      this.addEventListener("readystatechange", function () {
-        if (self.readyState === 4) {
-          try {
-            if (self.status === 0 || self.status >= 500) {
-              // Redefine status to 200 so Livewire thinks it succeeded.
-              Object.defineProperty(self, "status", { get: function () { return 200; }, configurable: true });
-              Object.defineProperty(self, "responseText", {
-                get: function () { return '{"effects":{"html":null,"dirty":[],"emits":[],"dispatches":[],"events":[],"path":null},"serverMemo":{}}'; },
-                configurable: true,
-              });
-            }
-          } catch (e) { /* ignore */ }
-        }
-      }, true);
+  var _setHeader = XMLHttpRequest.prototype.setRequestHeader;
+  XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
+    if (this.__livewireUrl) {
+      if (name.toLowerCase() === "x-csrf-token") return;
     }
-    return _send.apply(this, arguments);
+    return _setHeader.call(this, name, value);
   };
 
-  // Also block location.reload() calls that happen within the first 8 seconds
-  // (Livewire's default error handler calls reload()).
-  var _startTime = Date.now();
-  var _origReload = window.location.reload.bind(window.location);
+  // Suppress document.write calls (Livewire's 500 handler)
+  var _dw = document.write.bind(document);
+  document.write = function (markup) {
+    if (markup && markup.indexOf("500") !== -1 && markup.indexOf("SERVER") !== -1) {
+      console.warn("[WinWi] Suppressed Livewire error page");
+      return;
+    }
+    return _dw(markup);
+  };
+
+  // Suppress reload within first 15s
+  var _t0 = Date.now();
   try {
-    window.location.reload = function () {
-      if (Date.now() - _startTime < 8000) {
-        console.warn("[WinWi] Suppressed automatic reload (Livewire error)");
-        return;
-      }
-      _origReload();
-    };
-  } catch (e) { /* some browsers protect location.reload */ }
+    var _reload = window.location.reload.bind(window.location);
+    Object.defineProperty(window.location, "reload", {
+      get: function () {
+        return function () {
+          if (Date.now() - _t0 < 15000) { console.warn("[WinWi] reload suppressed"); return; }
+          _reload();
+        };
+      },
+      configurable: true,
+    });
+  } catch (e) { /* protected */ }
 })();
 <\/script>`;
 
-    // Inject patch just before the first <script> tag so it runs before Livewire.
-    html = html.replace(/(<script[\s>])/i, livewirePatch + "\n$1");
+    html = html.replace(/(<script[\s>])/i, relayPatch + "\n$1");
 
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
     res.send(html);
   } catch (err) {
     logger.error({ err }, "AdToWall proxy fetch failed");
-    res.status(502).send("<h1>Failed to load offerwall. Please try again.</h1>");
+    res.status(502).send("<!DOCTYPE html><html><body><h2>Could not load offerwall. Please try again in a moment.</h2></body></html>");
+  }
+});
+
+// Relay route — browser's Livewire AJAX calls are routed here. We forward
+// them to adtowall.com via HTTP/1.1 (no cookies needed — adtowall.com doesn't
+// use session cookies for Livewire validation, only the HMAC checksum).
+router.post("/offerwall/adtowall-livewire", async (req: Request, res: Response) => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  const wallId = process.env.ADTOWALL_WALL_ID;
+  if (!wallId) {
+    res.status(503).json({ error: "Not configured" });
+    return;
+  }
+
+  const userId = encodeURIComponent(req.user.id);
+  const wallUrl = wallId.startsWith("http://") || wallId.startsWith("https://")
+    ? wallId.replace(/\/[^/]*$/, `/${userId}`)
+    : `https://adtowall.com/${wallId}/${userId}`;
+
+  try {
+    const body = JSON.stringify(req.body);
+    const lwRes = await http11Post(
+      "https://adtowall.com/livewire/message/offerwall",
+      body,
+      {
+        Referer: wallUrl,
+        Origin: "https://adtowall.com",
+      }
+    );
+
+    res.status(lwRes.status).setHeader("Content-Type", "application/json").send(lwRes.body);
+  } catch (err) {
+    logger.error({ err }, "AdToWall relay failed");
+    res.status(502).json({ error: "Relay failed" });
   }
 });
 
