@@ -419,7 +419,7 @@ router.get("/postback/playtime", async (req: Request, res: Response) => {
   }
 });
 
-router.get("/postback/adtowall", async (req: Request, res: Response) => {
+const adtowallHandler = async (req: Request, res: Response) => {
   const raw = req.query as Record<string, string>;
 
   // Support AdTowall's exact macro names: {user_id}, {payout_usd}, {transaction_id}, etc.
@@ -517,7 +517,11 @@ router.get("/postback/adtowall", async (req: Request, res: Response) => {
     logger.error({ err, user_id, transaction_id }, "AdTowall postback error");
     res.status(500).json({ success: false, message: "Internal error" });
   }
-});
+};
+
+// Both /adtowall and /adtogame (legacy alias) use the same handler
+router.get("/postback/adtowall", adtowallHandler);
+router.get("/postback/adtogame", adtowallHandler);
 
 router.get("/postback/zadfly", async (req: Request, res: Response) => {
   const raw = req.query as Record<string, string>;
@@ -1126,8 +1130,5 @@ router.get("/postback/custom/:key", async (req: Request, res: Response) => {
   }
 });
 
-router.get("/postback/adtogame", (_req: Request, res: Response) => {
-  res.status(410).json({ success: false, message: "This network is no longer supported" });
-});
 
 export default router;
