@@ -57,36 +57,32 @@ const METHODS: MethodConfig[] = [
   },
 ];
 
-// ── Casino slot animation hook ──────────────────────────────────────────────
+// ── Smooth count-up animation hook ──────────────────────────────────────────
 function useSlotBalance(target: number) {
-  const [display, setDisplay] = useState(target);
-  const timerRef = useRef<ReturnType<typeof setTimeout>>();
+  const [display, setDisplay] = useState(0);
+  const rafRef = useRef<number>(0);
+  const startRef = useRef<number>(0);
   const didRun = useRef(false);
 
   useEffect(() => {
-    if (didRun.current || target <= 0) return;
+    if (target <= 0) { setDisplay(0); return; }
+    if (didRun.current) { setDisplay(target); return; }
     didRun.current = true;
 
-    let tick = 0;
-    const TOTAL = 24;
+    const DURATION = 900;
 
-    const step = () => {
-      tick++;
-      const progress = tick / TOTAL;
-
-      if (progress < 1) {
-        const noise = Math.pow(1 - progress, 1.6);
-        const randomOffset = (Math.random() - 0.5) * 2 * Math.max(target, 1) * noise * 3;
-        setDisplay(Math.max(0, target + randomOffset));
-        const delay = 22 + Math.pow(progress, 2.2) * 420;
-        timerRef.current = setTimeout(step, delay);
-      } else {
-        setDisplay(target);
-      }
+    const animate = (now: number) => {
+      if (!startRef.current) startRef.current = now;
+      const elapsed = now - startRef.current;
+      const progress = Math.min(elapsed / DURATION, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(target * eased);
+      if (progress < 1) rafRef.current = requestAnimationFrame(animate);
+      else setDisplay(target);
     };
 
-    timerRef.current = setTimeout(step, 250);
-    return () => clearTimeout(timerRef.current);
+    rafRef.current = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(rafRef.current);
   }, [target]);
 
   return display;
@@ -388,7 +384,7 @@ export default function Withdrawals() {
                 disabled={!canSubmit}
                 whileHover={canSubmit ? { scale: 1.02, y: -2 } : {}}
                 whileTap={canSubmit ? { scale: 0.98 } : {}}
-                className="w-full py-4 rounded-xl bg-primary text-primary-foreground font-bold text-lg shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:shadow-[0_0_30px_rgba(16,185,129,0.5)] disabled:opacity-50 disabled:cursor-not-allowed transition-shadow"
+                className="w-full py-4 rounded-xl bg-primary text-primary-foreground font-bold text-lg shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:shadow-[0_0_30px_rgba(16,185,129,0.5)] disabled:opacity-70 disabled:cursor-not-allowed transition-all"
               >
                 {createWithdrawal.isPending ? "Processing…" : "Request Cashout"}
               </motion.button>
