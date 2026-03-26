@@ -842,27 +842,27 @@ function buildPartners(): OfferwallPartner[] {
       statusKey: "offery" as const,
     },
     {
-      id: "zadfly",
-      name: "Zadfly",
-      tagline: "Play. Earn. Fly.",
-      accentColor: "#f59e0b",
-      glowColor: "rgba(245,158,11,0.35)",
+      id: "playtime",
+      name: "Playtime Ads",
+      tagline: "Play games & earn real rewards",
+      accentColor: "#9333ea",
+      glowColor: "rgba(147,51,234,0.35)",
       badgeLabel: "New",
-      badgeBg: "linear-gradient(135deg, #92400e, #f59e0b)",
-      badgeText: "#111",
-      offerCount: "250+",
-      avgPayout: "$4.80",
-      bgPattern: "linear-gradient(145deg, #0d0a00 0%, #1c1400 50%, #0d0a00 100%)",
+      badgeBg: "linear-gradient(135deg, #7c3aed, #c026d3)",
+      badgeText: "#fff",
+      offerCount: "200+",
+      avgPayout: "$3.80",
+      bgPattern: "linear-gradient(145deg, #3b1f6e 0%, #5b2d9e 50%, #3b1f6e 100%)",
       logoNode: (
-        <div className="w-full h-full flex items-center justify-center" style={{ background: "radial-gradient(circle, #1a1200 0%, #0a0800 100%)" }}>
-          <img src={zadflyLogo} alt="Zadfly" className="w-4/5 h-4/5 object-contain" />
+        <div className="w-full h-full flex items-center justify-center" style={{ background: "#4a2080" }}>
+          <img src={playtimeLogo} alt="Playtime Ads" className="w-full h-full object-contain p-2" />
         </div>
       ),
       embedUrl: undefined,
-      apiEndpoint: `${API_BASE}/offerwall/zadfly-url`,
-      setupUrl: "https://zadfly.com",
-      envKey: "ZADFLY_API_KEY",
-      statusKey: "zadfly" as const,
+      apiEndpoint: `${API_BASE}/offerwall/playtime-url`,
+      setupUrl: "https://playtimeads.com",
+      envKey: "PLAYTIME_APP_ID",
+      statusKey: "playtime" as const,
     },
     {
       id: "adswedmedia",
@@ -888,27 +888,27 @@ function buildPartners(): OfferwallPartner[] {
       statusKey: "adswedmedia" as const,
     },
     {
-      id: "playtime",
-      name: "Playtime Ads",
-      tagline: "Play games & earn real rewards",
-      accentColor: "#9333ea",
-      glowColor: "rgba(147,51,234,0.35)",
+      id: "zadfly",
+      name: "Zadfly",
+      tagline: "Play. Earn. Fly.",
+      accentColor: "#f59e0b",
+      glowColor: "rgba(245,158,11,0.35)",
       badgeLabel: "New",
-      badgeBg: "linear-gradient(135deg, #7c3aed, #c026d3)",
-      badgeText: "#fff",
-      offerCount: "200+",
-      avgPayout: "$3.80",
-      bgPattern: "linear-gradient(145deg, #3b1f6e 0%, #5b2d9e 50%, #3b1f6e 100%)",
+      badgeBg: "linear-gradient(135deg, #92400e, #f59e0b)",
+      badgeText: "#111",
+      offerCount: "250+",
+      avgPayout: "$4.80",
+      bgPattern: "linear-gradient(145deg, #0d0a00 0%, #1c1400 50%, #0d0a00 100%)",
       logoNode: (
-        <div className="w-full h-full flex items-center justify-center" style={{ background: "#4a2080" }}>
-          <img src={playtimeLogo} alt="Playtime Ads" className="w-full h-full object-contain p-2" />
+        <div className="w-full h-full flex items-center justify-center" style={{ background: "radial-gradient(circle, #1a1200 0%, #0a0800 100%)" }}>
+          <img src={zadflyLogo} alt="Zadfly" className="w-4/5 h-4/5 object-contain" />
         </div>
       ),
       embedUrl: undefined,
-      apiEndpoint: `${API_BASE}/offerwall/playtime-url`,
-      setupUrl: "https://playtimeads.com",
-      envKey: "PLAYTIME_APP_ID",
-      statusKey: "playtime" as const,
+      apiEndpoint: `${API_BASE}/offerwall/zadfly-url`,
+      setupUrl: "https://zadfly.com",
+      envKey: "ZADFLY_API_KEY",
+      statusKey: "zadfly" as const,
     },
     {
       id: "flexwall",
