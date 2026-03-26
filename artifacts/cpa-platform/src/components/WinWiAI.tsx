@@ -351,7 +351,82 @@ function PressButton({ onClick, children, className, style, disabled }: {
   );
 }
 
-function MessageBubble({ msg }: { msg: Message }) {
+// ── Simple markdown renderer ──────────────────────────────────────────────────
+function renderMarkdown(text: string): React.ReactNode[] {
+  const lines = text.split("\n");
+  const nodes: React.ReactNode[] = [];
+
+  lines.forEach((line, li) => {
+    // Inline: **bold** and *italic*
+    const parts: React.ReactNode[] = [];
+    const regex = /(\*\*(.+?)\*\*|\*(.+?)\*)/g;
+    let last = 0;
+    let match;
+    while ((match = regex.exec(line)) !== null) {
+      if (match.index > last) parts.push(line.slice(last, match.index));
+      if (match[2]) parts.push(<strong key={match.index} className="text-white font-bold">{match[2]}</strong>);
+      else if (match[3]) parts.push(<em key={match.index} className="text-white/80">{match[3]}</em>);
+      last = match.index + match[0].length;
+    }
+    if (last < line.length) parts.push(line.slice(last));
+
+    nodes.push(<span key={li}>{parts}</span>);
+    if (li < lines.length - 1) nodes.push(<br key={`br-${li}`} />);
+  });
+
+  return nodes;
+}
+
+const FOLLOW_UPS = [
+  { icon: "⚡", label: "Fastest earning", msg: "What's the fastest way to earn money right now for my country and device?" },
+  { icon: "🧭", label: "Best offerwall for me", msg: "Help me pick the best offerwall for my situation. Tell me which ones work best for me." },
+  { icon: "🛡️", label: "Safest offers", msg: "Which offers are the safest and most reliable to complete without issues or denials?" },
+  { icon: "❓", label: "Reward didn't credit", msg: "My reward didn't credit after completing an offer. Help me troubleshoot why." },
+];
+
+function FollowUpChips({ onSend, disabled }: { onSend: (msg: string) => void; disabled: boolean }) {
+  return (
+    <div className="flex flex-wrap gap-1.5 pl-9 pt-1">
+      {FOLLOW_UPS.map((f, i) => (
+        <motion.button
+          key={f.label}
+          initial={{ opacity: 0, y: 6, scale: 0.92 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ delay: 0.15 + i * 0.07, type: "spring", stiffness: 450, damping: 28 }}
+          whileTap={{ scale: 0.93 }}
+          whileHover={{ scale: 1.04 }}
+          onClick={() => onSend(f.msg)}
+          disabled={disabled}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10.5px] font-medium text-white/60 disabled:pointer-events-none transition-colors"
+          style={{
+            background: "rgba(255,255,255,0.04)",
+            border: "1px solid rgba(255,255,255,0.09)",
+          }}
+          onMouseEnter={e => {
+            (e.currentTarget as HTMLElement).style.background = "rgba(16,185,129,0.1)";
+            (e.currentTarget as HTMLElement).style.borderColor = "rgba(16,185,129,0.25)";
+            (e.currentTarget as HTMLElement).style.color = "rgba(255,255,255,0.85)";
+          }}
+          onMouseLeave={e => {
+            (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.04)";
+            (e.currentTarget as HTMLElement).style.borderColor = "rgba(255,255,255,0.09)";
+            (e.currentTarget as HTMLElement).style.color = "rgba(255,255,255,0.6)";
+          }}
+        >
+          <span className="text-[12px]">{f.icon}</span>
+          {f.label}
+        </motion.button>
+      ))}
+    </div>
+  );
+}
+
+function MessageBubble({ msg, isLast, onSend, loading }: {
+  msg: Message;
+  isLast?: boolean;
+  onSend?: (msg: string) => void;
+  loading?: boolean;
+}) {
   const isUser = msg.role === "user";
 
   // IP check card message
@@ -376,29 +451,36 @@ function MessageBubble({ msg }: { msg: Message }) {
       initial={{ opacity: 0, y: 10, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ type: "spring", stiffness: 420, damping: 30 }}
-      className={`flex gap-2 ${isUser ? "justify-end" : "justify-start"}`}
+      className={`flex flex-col gap-2 ${isUser ? "items-end" : "items-start"}`}
     >
-      {!isUser && (
-        <div className="w-7 h-7 rounded-2xl flex-shrink-0 flex items-center justify-center mt-0.5"
-          style={{ background: "linear-gradient(135deg, #10b981, #0d9488)", boxShadow: "0 0 16px rgba(16,185,129,0.35)" }}>
-          <Sparkles className="w-3.5 h-3.5 text-white" />
-        </div>
-      )}
-      <div
-        className={`max-w-[80%] px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap ${
-          isUser ? "text-white rounded-[18px] rounded-tr-[6px]" : "text-white/90 rounded-[18px] rounded-tl-[6px]"
-        }`}
-        style={isUser ? GLASS.userBubble : GLASS.aiBubble}
-      >
-        {msg.content}
-        {msg.streaming && (
-          <motion.span
-            animate={{ opacity: [1, 0, 1] }}
-            transition={{ duration: 0.7, repeat: Infinity }}
-            className="inline-block w-1 h-3.5 rounded-full bg-emerald-400 ml-1 align-middle"
-          />
+      <div className={`flex gap-2 w-full ${isUser ? "justify-end" : "justify-start"}`}>
+        {!isUser && (
+          <div className="w-7 h-7 rounded-2xl flex-shrink-0 flex items-center justify-center mt-0.5"
+            style={{ background: "linear-gradient(135deg, #10b981, #0d9488)", boxShadow: "0 0 16px rgba(16,185,129,0.35)" }}>
+            <Sparkles className="w-3.5 h-3.5 text-white" />
+          </div>
         )}
+        <div
+          className={`max-w-[80%] px-3.5 py-2.5 text-[13px] leading-relaxed ${
+            isUser ? "text-white rounded-[18px] rounded-tr-[6px]" : "text-white/90 rounded-[18px] rounded-tl-[6px]"
+          }`}
+          style={isUser ? GLASS.userBubble : GLASS.aiBubble}
+        >
+          {isUser ? msg.content : renderMarkdown(msg.content)}
+          {msg.streaming && (
+            <motion.span
+              animate={{ opacity: [1, 0, 1] }}
+              transition={{ duration: 0.7, repeat: Infinity }}
+              className="inline-block w-1 h-3.5 rounded-full bg-emerald-400 ml-1 align-middle"
+            />
+          )}
+        </div>
       </div>
+
+      {/* Follow-up chips — only after last AI message, once done streaming */}
+      {!isUser && isLast && !msg.streaming && msg.content && onSend && (
+        <FollowUpChips onSend={onSend} disabled={!!loading} />
+      )}
     </motion.div>
   );
 }
@@ -731,7 +813,13 @@ export function WinWiAI() {
                   )}
 
                   {messages.map((msg, i) => (
-                    <MessageBubble key={i} msg={msg} />
+                    <MessageBubble
+                      key={i}
+                      msg={msg}
+                      isLast={i === messages.length - 1}
+                      onSend={sendMessage}
+                      loading={loading}
+                    />
                   ))}
                   <div ref={bottomRef} />
                 </div>
