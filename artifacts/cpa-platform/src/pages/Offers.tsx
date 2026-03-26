@@ -813,27 +813,27 @@ function buildPartners(): OfferwallPartner[] {
       statusKey: "playtime" as const,
     },
     {
-      id: "flexwall",
-      name: "FlexWall",
-      tagline: "Flexible rewards, your way",
-      accentColor: "#ffcc00",
-      glowColor: "rgba(255,204,0,0.30)",
-      badgeLabel: "Hot",
-      badgeBg: "linear-gradient(135deg, #b8860b, #ffcc00)",
-      badgeText: "#111",
-      offerCount: "300+",
-      avgPayout: "$5.20",
-      bgPattern: "linear-gradient(145deg, #111008 0%, #1e1800 50%, #111008 100%)",
+      id: "offery",
+      name: "Offery",
+      tagline: "Surveys, installs & high-reward tasks",
+      accentColor: "#00f0c8",
+      glowColor: "rgba(0,240,200,0.30)",
+      badgeLabel: "New",
+      badgeBg: "linear-gradient(135deg, #00a88a, #00f0c8)",
+      badgeText: "#000",
+      offerCount: "350+",
+      avgPayout: "$5.50",
+      bgPattern: "linear-gradient(145deg, #001a16 0%, #002b22 50%, #001a16 100%)",
       logoNode: (
-        <div className="w-full h-full flex items-center justify-center" style={{ background: "#111" }}>
-          <img src={`${BASE}flexwall-logo.png`} alt="FlexWall" className="w-full h-full object-contain p-1.5" />
+        <div className="w-full h-full flex items-center justify-center bg-black rounded-lg p-2">
+          <img src={`${BASE}offery-logo.png`} alt="Offery" className="w-full h-full object-contain" />
         </div>
       ),
       embedUrl: undefined,
-      apiEndpoint: `${API_BASE}/offerwall/flexwall-url`,
-      setupUrl: "https://flexwall.io",
-      envKey: "FLEXWALL_API_KEY",
-      statusKey: "flexwall" as const,
+      apiEndpoint: `${API_BASE}/offerwall/offery-url`,
+      setupUrl: "https://offery.io",
+      envKey: "OFFERY_APP_ID",
+      statusKey: "offery" as const,
     },
     {
       id: "zadfly",
@@ -859,27 +859,27 @@ function buildPartners(): OfferwallPartner[] {
       statusKey: "zadfly" as const,
     },
     {
-      id: "offery",
-      name: "Offery",
-      tagline: "Surveys, installs & high-reward tasks",
-      accentColor: "#00f0c8",
-      glowColor: "rgba(0,240,200,0.30)",
+      id: "adswedmedia",
+      name: "Adswedmedia",
+      tagline: "Premium offers & high-converting campaigns",
+      accentColor: "#00aaff",
+      glowColor: "rgba(0,170,255,0.30)",
       badgeLabel: "New",
-      badgeBg: "linear-gradient(135deg, #00a88a, #00f0c8)",
-      badgeText: "#000",
-      offerCount: "350+",
-      avgPayout: "$5.50",
-      bgPattern: "linear-gradient(145deg, #001a16 0%, #002b22 50%, #001a16 100%)",
+      badgeBg: "linear-gradient(135deg, #005c99, #00aaff)",
+      badgeText: "#fff",
+      offerCount: "200+",
+      avgPayout: "$4.50",
+      bgPattern: "linear-gradient(145deg, #00060f 0%, #001829 50%, #00060f 100%)",
       logoNode: (
-        <div className="w-full h-full flex items-center justify-center bg-black rounded-lg p-2">
-          <img src={`${BASE}offery-logo.png`} alt="Offery" className="w-full h-full object-contain" />
+        <div className="w-full h-full flex items-center justify-center rounded-lg overflow-hidden" style={{ background: "#001829" }}>
+          <img src={`${BASE}adswedmedia-logo.png`} alt="Adswedmedia" className="w-full h-full object-contain p-1" />
         </div>
       ),
       embedUrl: undefined,
-      apiEndpoint: `${API_BASE}/offerwall/offery-url`,
-      setupUrl: "https://offery.io",
-      envKey: "OFFERY_APP_ID",
-      statusKey: "offery" as const,
+      apiEndpoint: `${API_BASE}/offerwall/adswedmedia-url`,
+      setupUrl: "https://adswedmedia.com",
+      envKey: "ADSWEDMEDIA_API_KEY",
+      statusKey: "adswedmedia" as const,
     },
     {
       id: "pixylabs",
@@ -905,27 +905,27 @@ function buildPartners(): OfferwallPartner[] {
       statusKey: "pixylabs" as const,
     },
     {
-      id: "adswedmedia",
-      name: "Adswedmedia",
-      tagline: "Premium offers & high-converting campaigns",
-      accentColor: "#00aaff",
-      glowColor: "rgba(0,170,255,0.30)",
-      badgeLabel: "New",
-      badgeBg: "linear-gradient(135deg, #005c99, #00aaff)",
-      badgeText: "#fff",
-      offerCount: "200+",
-      avgPayout: "$4.50",
-      bgPattern: "linear-gradient(145deg, #00060f 0%, #001829 50%, #00060f 100%)",
+      id: "flexwall",
+      name: "FlexWall",
+      tagline: "Flexible rewards, your way",
+      accentColor: "#ffcc00",
+      glowColor: "rgba(255,204,0,0.30)",
+      badgeLabel: "Hot",
+      badgeBg: "linear-gradient(135deg, #b8860b, #ffcc00)",
+      badgeText: "#111",
+      offerCount: "300+",
+      avgPayout: "$5.20",
+      bgPattern: "linear-gradient(145deg, #111008 0%, #1e1800 50%, #111008 100%)",
       logoNode: (
-        <div className="w-full h-full flex items-center justify-center rounded-lg overflow-hidden" style={{ background: "#001829" }}>
-          <img src={`${BASE}adswedmedia-logo.png`} alt="Adswedmedia" className="w-full h-full object-contain p-1" />
+        <div className="w-full h-full flex items-center justify-center" style={{ background: "#111" }}>
+          <img src={`${BASE}flexwall-logo.png`} alt="FlexWall" className="w-full h-full object-contain p-1.5" />
         </div>
       ),
       embedUrl: undefined,
-      apiEndpoint: `${API_BASE}/offerwall/adswedmedia-url`,
-      setupUrl: "https://adswedmedia.com",
-      envKey: "ADSWEDMEDIA_API_KEY",
-      statusKey: "adswedmedia" as const,
+      apiEndpoint: `${API_BASE}/offerwall/flexwall-url`,
+      setupUrl: "https://flexwall.io",
+      envKey: "FLEXWALL_API_KEY",
+      statusKey: "flexwall" as const,
     },
   ];
 }
