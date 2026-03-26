@@ -413,8 +413,22 @@ router.get("/postback/playtime", async (req: Request, res: Response) => {
 });
 
 
+// AdToWall's official postback server IP — whitelist for security
+const ADTOWALL_POSTBACK_IPS = new Set(["64.226.124.135"]);
+
 const adtowallHandler = async (req: Request, res: Response) => {
   const raw = req.query as Record<string, string>;
+
+  // IP whitelist check (allow local dev / forwarded IPs too)
+  const clientIp = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim()
+    ?? req.socket.remoteAddress
+    ?? "";
+  const isLocal = clientIp === "127.0.0.1" || clientIp === "::1" || clientIp.startsWith("172.") || clientIp.startsWith("10.");
+  if (!isLocal && !ADTOWALL_POSTBACK_IPS.has(clientIp)) {
+    logger.warn({ clientIp }, "AdTowall postback rejected — IP not whitelisted");
+    res.status(403).json({ success: false, message: "Forbidden" });
+    return;
+  }
 
   const user_id = p(raw, "user_id") ?? p(raw, "sub1") ?? p(raw, "sub3");
   const payout_usd = p(raw, "payout_usd") ?? p(raw, "revenue") ?? p(raw, "payout_amount") ?? p(raw, "payout");
