@@ -377,44 +377,56 @@ function renderMarkdown(text: string): React.ReactNode[] {
   return nodes;
 }
 
-const FOLLOW_UPS = [
-  { icon: "⚡", label: "Fastest earning", msg: "What's the fastest way to earn money right now for my country and device?" },
-  { icon: "🧭", label: "Best offerwall for me", msg: "Help me pick the best offerwall for my situation. Tell me which ones work best for me." },
-  { icon: "🛡️", label: "Safest offers", msg: "Which offers are the safest and most reliable to complete without issues or denials?" },
-  { icon: "❓", label: "Reward didn't credit", msg: "My reward didn't credit after completing an offer. Help me troubleshoot why." },
-];
+// ── Parse AI options from response ────────────────────────────────────────────
+function parseOptions(content: string): { text: string; options: { label: string; msg: string }[] } {
+  const match = content.match(/\nOPTIONS:\s*((?:\[.+?\|.+?\]\s*)+)/s);
+  if (!match) return { text: content, options: [] };
 
-function FollowUpChips({ onSend, disabled }: { onSend: (msg: string) => void; disabled: boolean }) {
+  const text = content.slice(0, match.index).trim();
+  const options: { label: string; msg: string }[] = [];
+  const re = /\[(.+?)\|(.+?)\]/g;
+  let m;
+  while ((m = re.exec(match[1])) !== null) {
+    options.push({ label: m[1].trim(), msg: m[2].trim() });
+  }
+  return { text, options };
+}
+
+function AiOptions({ options, onSend, disabled }: {
+  options: { label: string; msg: string }[];
+  onSend: (msg: string) => void;
+  disabled: boolean;
+}) {
   return (
-    <div className="flex flex-wrap gap-1.5 pl-9 pt-1">
-      {FOLLOW_UPS.map((f, i) => (
+    <div className="flex flex-wrap gap-2 pl-9 pt-1">
+      {options.map((opt, i) => (
         <motion.button
-          key={f.label}
-          initial={{ opacity: 0, y: 6, scale: 0.92 }}
+          key={opt.label}
+          initial={{ opacity: 0, y: 8, scale: 0.88 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ delay: 0.15 + i * 0.07, type: "spring", stiffness: 450, damping: 28 }}
-          whileTap={{ scale: 0.93 }}
+          transition={{ delay: 0.1 + i * 0.08, type: "spring", stiffness: 460, damping: 26 }}
+          whileTap={{ scale: 0.91 }}
           whileHover={{ scale: 1.04 }}
-          onClick={() => onSend(f.msg)}
+          onClick={() => onSend(opt.msg)}
           disabled={disabled}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10.5px] font-medium text-white/60 disabled:pointer-events-none transition-colors"
+          className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-[11.5px] font-semibold text-white/75 disabled:pointer-events-none"
           style={{
-            background: "rgba(255,255,255,0.04)",
-            border: "1px solid rgba(255,255,255,0.09)",
+            background: "rgba(16,185,129,0.07)",
+            border: "1px solid rgba(16,185,129,0.18)",
+            boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
           }}
           onMouseEnter={e => {
-            (e.currentTarget as HTMLElement).style.background = "rgba(16,185,129,0.1)";
-            (e.currentTarget as HTMLElement).style.borderColor = "rgba(16,185,129,0.25)";
-            (e.currentTarget as HTMLElement).style.color = "rgba(255,255,255,0.85)";
+            (e.currentTarget as HTMLElement).style.background = "rgba(16,185,129,0.16)";
+            (e.currentTarget as HTMLElement).style.borderColor = "rgba(16,185,129,0.4)";
+            (e.currentTarget as HTMLElement).style.color = "rgba(255,255,255,0.95)";
           }}
           onMouseLeave={e => {
-            (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.04)";
-            (e.currentTarget as HTMLElement).style.borderColor = "rgba(255,255,255,0.09)";
-            (e.currentTarget as HTMLElement).style.color = "rgba(255,255,255,0.6)";
+            (e.currentTarget as HTMLElement).style.background = "rgba(16,185,129,0.07)";
+            (e.currentTarget as HTMLElement).style.borderColor = "rgba(16,185,129,0.18)";
+            (e.currentTarget as HTMLElement).style.color = "rgba(255,255,255,0.75)";
           }}
         >
-          <span className="text-[12px]">{f.icon}</span>
-          {f.label}
+          {opt.label}
         </motion.button>
       ))}
     </div>
@@ -453,34 +465,41 @@ function MessageBubble({ msg, isLast, onSend, loading }: {
       transition={{ type: "spring", stiffness: 420, damping: 30 }}
       className={`flex flex-col gap-2 ${isUser ? "items-end" : "items-start"}`}
     >
-      <div className={`flex gap-2 w-full ${isUser ? "justify-end" : "justify-start"}`}>
-        {!isUser && (
-          <div className="w-7 h-7 rounded-2xl flex-shrink-0 flex items-center justify-center mt-0.5"
-            style={{ background: "linear-gradient(135deg, #10b981, #0d9488)", boxShadow: "0 0 16px rgba(16,185,129,0.35)" }}>
-            <Sparkles className="w-3.5 h-3.5 text-white" />
-          </div>
-        )}
-        <div
-          className={`max-w-[80%] px-3.5 py-2.5 text-[13px] leading-relaxed ${
-            isUser ? "text-white rounded-[18px] rounded-tr-[6px]" : "text-white/90 rounded-[18px] rounded-tl-[6px]"
-          }`}
-          style={isUser ? GLASS.userBubble : GLASS.aiBubble}
-        >
-          {isUser ? msg.content : renderMarkdown(msg.content)}
-          {msg.streaming && (
-            <motion.span
-              animate={{ opacity: [1, 0, 1] }}
-              transition={{ duration: 0.7, repeat: Infinity }}
-              className="inline-block w-1 h-3.5 rounded-full bg-emerald-400 ml-1 align-middle"
-            />
-          )}
-        </div>
-      </div>
+      {(() => {
+        const { text, options } = (!isUser && msg.content) ? parseOptions(msg.content) : { text: msg.content, options: [] };
+        return (
+          <>
+            <div className={`flex gap-2 w-full ${isUser ? "justify-end" : "justify-start"}`}>
+              {!isUser && (
+                <div className="w-7 h-7 rounded-2xl flex-shrink-0 flex items-center justify-center mt-0.5"
+                  style={{ background: "linear-gradient(135deg, #10b981, #0d9488)", boxShadow: "0 0 16px rgba(16,185,129,0.35)" }}>
+                  <Sparkles className="w-3.5 h-3.5 text-white" />
+                </div>
+              )}
+              <div
+                className={`max-w-[80%] px-3.5 py-2.5 text-[13px] leading-relaxed ${
+                  isUser ? "text-white rounded-[18px] rounded-tr-[6px]" : "text-white/90 rounded-[18px] rounded-tl-[6px]"
+                }`}
+                style={isUser ? GLASS.userBubble : GLASS.aiBubble}
+              >
+                {isUser ? msg.content : renderMarkdown(text || msg.content)}
+                {msg.streaming && (
+                  <motion.span
+                    animate={{ opacity: [1, 0, 1] }}
+                    transition={{ duration: 0.7, repeat: Infinity }}
+                    className="inline-block w-1 h-3.5 rounded-full bg-emerald-400 ml-1 align-middle"
+                  />
+                )}
+              </div>
+            </div>
 
-      {/* Follow-up chips — only after last AI message, once done streaming */}
-      {!isUser && isLast && !msg.streaming && msg.content && onSend && (
-        <FollowUpChips onSend={onSend} disabled={!!loading} />
-      )}
+            {/* Dynamic AI options — only when done streaming and options exist */}
+            {!isUser && !msg.streaming && options.length > 0 && onSend && (
+              <AiOptions options={options} onSend={onSend} disabled={!!loading} />
+            )}
+          </>
+        );
+      })()}
     </motion.div>
   );
 }
