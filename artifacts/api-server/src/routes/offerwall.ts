@@ -15,7 +15,7 @@ router.get("/offerwall/status", (_req: Request, res: Response) => {
     adswedmedia: !!process.env.ADSWEDMEDIA_API_KEY,
     flexwall: !!process.env.FLEXWALL_API_KEY,
     playtime: !!process.env.PLAYTIME_APP_ID,
-    adtowall: !!(process.env.ADTOWALL_WALL_ID && process.env.ADTOWALL_API_KEY),
+    adtowall: !!process.env.ADTOWALL_WALL_ID,
     zadfly: !!process.env.ZADFLY_API_KEY,
     offery: !!process.env.OFFERY_APP_ID,
     pixylabs: !!process.env.PIXYLABS_APP_ID,
@@ -46,8 +46,7 @@ router.get("/offerwall/adtowall-url", (req: Request, res: Response) => {
   }
 
   const wallId = process.env.ADTOWALL_WALL_ID;
-  const apiKey = process.env.ADTOWALL_API_KEY;
-  if (!wallId || !apiKey) {
+  if (!wallId) {
     res.status(503).json({ error: "AdTowall not configured" });
     return;
   }
