@@ -52,13 +52,11 @@ router.get("/offerwall/adtowall-url", (req: Request, res: Response) => {
     return;
   }
 
-  // Return our server-side proxy URL — it serves AdToWall's page with Livewire
-  // error-reload behavior patched out (AdToWall's Livewire backend returns 500
-  // on its update endpoint, which normally triggers a full page reload to the
-  // error screen; the proxy suppresses that so users see the pre-rendered offers).
   const userId = encodeURIComponent(req.user.id);
-  const baseUrl = process.env.PUBLIC_URL || "https://winwi.site";
-  res.json({ url: `${baseUrl}/api/offerwall/adtowall-proxy?uid=${userId}` });
+  const url = wallId.startsWith("http://") || wallId.startsWith("https://")
+    ? wallId.replace(/\/[^/]*$/, `/${userId}`)
+    : `https://adtowall.com/${wallId}/${userId}`;
+  res.json({ url });
 });
 
 // Proxy route — fetches AdToWall's wall page server-side, patches Livewire's
