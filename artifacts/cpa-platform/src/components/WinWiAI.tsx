@@ -419,10 +419,18 @@ function renderMarkdown(text: string): React.ReactNode[] {
   return nodes;
 }
 
+// ── Fallback options shown when AI doesn't include any ────────────────────────
+const FALLBACK_OPTIONS: { label: string; msg: string }[] = [
+  { label: "⚡ Best offers", msg: "What are the best offers available for my country and device right now?" },
+  { label: "💰 Withdraw", msg: "How do I withdraw my balance?" },
+  { label: "📡 Check IP", msg: "Check my IP status" },
+  { label: "🎯 Earn more", msg: "How can I maximize my earnings on WinWi?" },
+];
+
 // ── Parse AI options from response ────────────────────────────────────────────
 function parseOptions(content: string): { text: string; options: { label: string; msg: string }[] } {
   const match = content.match(/\nOPTIONS:\s*((?:\[.+?\|.+?\]\s*)+)/s);
-  if (!match) return { text: content, options: [] };
+  if (!match) return { text: content, options: FALLBACK_OPTIONS };
 
   const text = content.slice(0, match.index).trim();
   const options: { label: string; msg: string }[] = [];
@@ -431,7 +439,7 @@ function parseOptions(content: string): { text: string; options: { label: string
   while ((m = re.exec(match[1])) !== null) {
     options.push({ label: m[1].trim(), msg: m[2].trim() });
   }
-  return { text, options };
+  return { text, options: options.length > 0 ? options : FALLBACK_OPTIONS };
 }
 
 function AiOptions({ options, onSend, disabled }: {
@@ -531,8 +539,8 @@ function MessageBubble({ msg, isLast, onSend, loading }: {
               </div>
             </div>
 
-            {/* Dynamic AI options — only when done streaming and options exist */}
-            {!isUser && !msg.streaming && options.length > 0 && onSend && (
+            {/* Dynamic AI options — always shown after streaming finishes */}
+            {!isUser && !msg.streaming && onSend && (
               <AiOptions options={options} onSend={onSend} disabled={!!loading} />
             )}
           </>
