@@ -125,8 +125,8 @@ All secrets are set via Replit Secrets panel. These must be added before the app
 | `OFFERY_APP_ID` | `4e6utbylzewrse1bxjsiexnh7b89yq` |
 | `ADSWEDMEDIA_API_KEY` | `Sv4Kl7` (Public Key) |
 | `ADSWEDMEDIA_SECRET_KEY` | `Qq9Yt5Wx1Ho3Ho3` (Secret Key) |
-| `ADTOWALL_API_KEY` | From AdTowall publisher dashboard |
-| `ADTOWALL_WALL_ID` | From AdTowall publisher dashboard |
+| `ADTOWALL_API_KEY` | The long alphanumeric API key from AdToWall dashboard (e.g. `TmSH7RRRHCE2rRrhqhbAQ`) — used for HMAC postback verification |
+| `ADTOWALL_WALL_ID` | The short numeric Wall ID from AdToWall dashboard (e.g. `7743`) — used to build the offerwall URL: `adtowall.com/{WALL_ID}/{USER_ID}` ⚠️ Do NOT put the API key here |
 | `ZADFLY_API_KEY` | `1YMzBIfBbG1DmLCmCMJx` |
 | `PIXYLABS_APP_ID` | `e8471bb8-b345-405b-943a-a7cdc25a1d28` |
 | `PLAYTIME_APP_ID` | From Playtime Ads dashboard |
