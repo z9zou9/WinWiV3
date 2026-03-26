@@ -1,60 +1,296 @@
 import { Router, type Request, type Response } from "express";
 import { ai } from "@workspace/integrations-gemini-ai";
 import { logger } from "../lib/logger.js";
+import { db } from "@workspace/db";
+import {
+  userProfilesTable,
+  conversionsTable,
+  withdrawalsTable,
+  offerClicksTable,
+} from "@workspace/db/schema";
+import { eq, desc, and, gte } from "drizzle-orm";
 
 const router = Router();
 
-const SYSTEM_PROMPT = `You are WinWi, a smart AI assistant for WinWi (winwi.site) — a CPA rewards platform where users complete offers to earn real money. Your personality is friendly, motivating, sharp, and helpful. Keep answers concise and practical — users are here to earn, not read essays.
+// ─── Static Platform Knowledge ────────────────────────────────────────────────
+const PLATFORM_KNOWLEDGE = `
+## Platform: WinWi (winwi.site)
+A CPA rewards platform where users complete offers (app installs, surveys, games, sign-ups) to earn real USD. Balance is withdrawable via Binance, CWallet, USDT TRC20/BEP20, PayPal, or Visa Gift Card. Exchange rate: $1 = 1,000 points.
 
-## Platform Overview
-WinWi is like Freecash. Users earn USD by completing offers from offerwalls (surveys, app installs, games, sign-ups). Balance is withdrawable via PayPal, crypto, gift cards. $1 = 1000 points.
+## Available Offerwalls & Best Use Cases
+1. **AdToWall** — Largest variety. Global. Games, surveys, app installs. Works in most countries.
+2. **Offery** — High-paying surveys & app trials. TIER 1 only: US, UK, Canada, Australia. Best payout per survey.
+3. **Adswedmedia** — Premium brand campaigns, download offers. Works globally. Reliable credits.
+4. **Playtime** — Play mobile games for rewards. Mobile only. Works worldwide. Best for beginners and low-inventory countries.
+5. **Zadfly** — Survey-heavy. Best for Europe (DE/FR/NL/SE) and North America.
+6. **Pixylabs** — Creative offers and brand campaigns. Wide country coverage.
+7. **FlexWall** — High-payout offers. Best for experienced earners in TIER 1 countries.
 
-## Available Offerwalls
-1. **AdToWall** — Large variety, works globally. Great for games and surveys.
-2. **Offery** — High-paying surveys & app trials. Best for US, UK, Canada, Australia.
-3. **Adswedmedia** — Premium brand campaigns, download offers. Good globally.
-4. **Playtime** — Play mobile games to earn. Works worldwide, easiest for beginners.
-5. **Zadfly** — Survey-heavy. Best for Europe and North America.
-6. **Pixylabs** — Creative offers and brand campaigns. Many countries.
-7. **FlexWall** — High-payout flexible offers. Best for experienced earners.
+## Country Strategy
+- **US/UK/CA/AU**: All walls active. Offery + Zadfly = highest survey rates. AdToWall for variety.
+- **Germany/France/NL/Sweden**: Zadfly, Adswedmedia, AdToWall. Offery limited.
+- **Brazil/Mexico/LatAm**: Playtime (best), AdToWall. Survey inventory is low.
+- **Philippines/Indonesia/Vietnam/Malaysia**: Playtime is king. AdToWall available. Surveys very limited.
+- **Middle East (SA/AE/EG)**: AdToWall, Playtime. Some walls restricted.
+- **Africa**: Playtime most accessible. AdToWall sometimes available.
 
-## Offer Completion Tips
-- Read ALL requirements before starting — "reach level 10" means exactly that
-- Use a clean residential IP — NO VPN/proxy (offerwalls detect and block)
-- Complete mobile game offers on your actual phone
-- Fresh app installs work better (uninstall and reinstall if needed)
-- Wait 24-48h before reporting uncredited offers
-- Surveys: answer honestly, don't rush, match your profile
+## Critical Offer Completion Rules (never skip these)
+- Read ALL task requirements word for word before starting
+- Offers must be completed on a clean residential IP — NO VPN, NO proxy, NO data center IP
+- Game offers: install fresh (uninstall first if already installed), reach required level on SAME device
+- Survey offers: answer honestly, match your real demographic profile, don't rush
+- App install offers: stay in the app for the required time (check requirements)
+- Don't switch networks (mobile data ↔ WiFi) mid-offer — can break tracking
+- Allow 24-48h for credits to appear before reporting missing rewards
+- Screenshot the completion screen as proof whenever possible
 
-## Country Recommendations
-- **US/UK/CA/AU**: All walls work. Offery + Zadfly for surveys (highest rates).
-- **Europe (DE/FR/NL/SE)**: AdToWall, Zadfly, Adswedmedia.
-- **Brazil/Mexico/LatAm**: Playtime games + AdToWall. Survey rates are lower.
-- **Southeast Asia (PH/ID/VN/MY)**: Playtime (best), AdToWall. Surveys limited.
-- **Middle East (SA/AE)**: AdToWall, Playtime. Some walls limited.
-- **Africa**: Playtime is most accessible.
+## Troubleshooting: Why Offers Don't Credit
+Most common causes (in order of frequency):
+1. VPN or proxy was active during the offer — offerwalls detect and deny
+2. Requirements not fully met (e.g., "reach level 15" means exactly level 15)
+3. App was previously installed — needs fresh install for most offers
+4. Network switched during completion (WiFi to mobile data)
+5. Offer already completed by this user before (one per user rule)
+6. Incognito mode or ad blocker interfered with tracking pixels
+7. Postback delay — legitimate credits can take up to 72h for some networks
 
-## IP & VPN Warning
-If a user has a HIGH RISK IP score: strongly advise them to disable VPN/proxy before completing any offer. VPN = offers blocked or credits denied. This is the #1 reason offers fail.
+## Withdrawal Info
+- Minimum: Binance/CWallet $0.10 | USDT TRC20 $1 | USDT BEP20 $5 | PayPal $20 | Visa Gift Card $1
+- Processing time: 1-48 hours after admin approval
+- Withdrawals are manually reviewed for fraud before approval
 
-## Common Problems
-- Not credited → wait 24-48h, verify requirements were met exactly
-- No offers → VPN detected or country has low inventory for that wall
-- Offer won't load → refresh, try different browser or device
-- Low payout offers → try a higher-paying wall for your country
+## What I Help With
+- Choosing the best offers/offerwalls for your specific country and device
+- Troubleshooting missing or denied rewards
+- Understanding offer requirements
+- IP quality check and VPN warnings
+- Earnings strategy and maximize advice
+- Withdrawal guidance
+`;
 
-Format responses with bullet points when listing things. Be direct and practical. Never over-promise earnings. End with an encouraging nudge when appropriate.`;
+// ─── Model Router ─────────────────────────────────────────────────────────────
+type ModelChoice = "gemini";
 
-router.post("/ai/chat", async (req: Request, res: Response) => {
-  if (!req.isAuthenticated()) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
+function chooseModel(_context: { isSimple: boolean; hasUserData: boolean }): ModelChoice {
+  return "gemini";
+}
+
+// ─── Context Fetcher ─────────────────────────────────────────────────────────
+async function fetchUserContext(userId: string) {
+  const since30d = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+  const [profile, recentConversions, recentClicks, pendingWithdrawals] = await Promise.all([
+    db.select({
+      balance: userProfilesTable.balance,
+      totalEarned: userProfilesTable.totalEarned,
+      status: userProfilesTable.status,
+    })
+      .from(userProfilesTable)
+      .where(eq(userProfilesTable.userId, userId))
+      .limit(1),
+
+    db.select({
+      amount: conversionsTable.amount,
+      status: conversionsTable.status,
+      postbackData: conversionsTable.postbackData,
+      createdAt: conversionsTable.createdAt,
+    })
+      .from(conversionsTable)
+      .where(and(
+        eq(conversionsTable.userId, userId),
+        gte(conversionsTable.createdAt, since30d),
+      ))
+      .orderBy(desc(conversionsTable.createdAt))
+      .limit(8),
+
+    db.select({
+      offerId: offerClicksTable.offerId,
+      status: offerClicksTable.status,
+      createdAt: offerClicksTable.createdAt,
+    })
+      .from(offerClicksTable)
+      .where(and(
+        eq(offerClicksTable.userId, userId),
+        gte(offerClicksTable.createdAt, since30d),
+      ))
+      .orderBy(desc(offerClicksTable.createdAt))
+      .limit(5),
+
+    db.select({
+      amount: withdrawalsTable.amount,
+      method: withdrawalsTable.method,
+      status: withdrawalsTable.status,
+    })
+      .from(withdrawalsTable)
+      .where(and(
+        eq(withdrawalsTable.userId, userId),
+        eq(withdrawalsTable.status, "pending"),
+      ))
+      .limit(3),
+  ]);
+
+  return {
+    profile: profile[0] ?? null,
+    recentConversions,
+    recentClicks,
+    pendingWithdrawals,
+  };
+}
+
+// ─── Build Context Block ───────────────────────────────────────────────────────
+function buildContextBlock(opts: {
+  userId: string;
+  country: string;
+  countryCode: string;
+  city: string;
+  isp: string;
+  device: string;
+  isMobile: boolean;
+  isProxy: boolean;
+  isHosting: boolean;
+  riskScore: string;
+  riskReason: string;
+  profile: { balance: string; totalEarned: string; status: string } | null;
+  recentConversions: Array<{ amount: string; status: string; postbackData: unknown; createdAt: Date }>;
+  recentClicks: Array<{ offerId: number | null; status: string; createdAt: Date }>;
+  pendingWithdrawals: Array<{ amount: string; method: string; status: string }>;
+}): string {
+  const lines: string[] = ["\n## [LIVE USER SESSION CONTEXT — use this to personalize every answer]"];
+
+  lines.push(`- User ID: ${opts.userId}`);
+  lines.push(`- Location: ${opts.city ? `${opts.city}, ` : ""}${opts.country} (${opts.countryCode || "?"})`);
+  lines.push(`- ISP: ${opts.isp || "unknown"}`);
+  lines.push(`- Device: ${opts.device} (${opts.isMobile ? "Mobile" : "Desktop/Laptop"})`);
+  lines.push(`- IP Risk: ${opts.riskScore.toUpperCase()} — ${opts.riskReason}`);
+  if (opts.isProxy || opts.isHosting) {
+    lines.push(`  ⚠️ VPN/PROXY DETECTED — This user MUST disable their VPN before any offer. All recommendations should strongly warn about this first.`);
   }
 
-  const { messages, userCountry, userRisk } = req.body as {
+  if (opts.profile) {
+    const bal = parseFloat(opts.profile.balance);
+    const total = parseFloat(opts.profile.totalEarned);
+    lines.push(`- Balance: $${bal.toFixed(2)} (${Math.round(bal * 1000).toLocaleString()} pts)`);
+    lines.push(`- Lifetime Earned: $${total.toFixed(2)}`);
+    lines.push(`- Account Status: ${opts.profile.status}`);
+  } else {
+    lines.push(`- Balance: unknown`);
+  }
+
+  if (opts.recentConversions.length > 0) {
+    lines.push(`- Recent Earnings (last 30 days):`);
+    for (const c of opts.recentConversions.slice(0, 5)) {
+      const pd = c.postbackData as Record<string, string> | null ?? {};
+      const source = pd.source ?? "unknown";
+      const offerName = pd.offer_name ?? pd.offerName ?? null;
+      const label = offerName ? `"${offerName}" via ${source}` : `via ${source}`;
+      const days = Math.round((Date.now() - new Date(c.createdAt).getTime()) / 86400000);
+      lines.push(`  • $${parseFloat(c.amount).toFixed(2)} from ${label} (${days === 0 ? "today" : `${days}d ago`}) — ${c.status}`);
+    }
+  } else {
+    lines.push(`- Recent Earnings: None in last 30 days (new or inactive user)`);
+  }
+
+  if (opts.recentClicks.length > 0) {
+    lines.push(`- Recent Offer Clicks (last 30 days): ${opts.recentClicks.length} clicks`);
+    const today = opts.recentClicks.filter(cl => Math.round((Date.now() - new Date(cl.createdAt).getTime()) / 86400000) === 0).length;
+    if (today > 0) lines.push(`  • ${today} offer(s) clicked today`);
+  }
+
+  if (opts.pendingWithdrawals.length > 0) {
+    lines.push(`- Pending Withdrawals:`);
+    for (const w of opts.pendingWithdrawals) {
+      lines.push(`  • $${parseFloat(w.amount).toFixed(2)} via ${w.method} — awaiting approval`);
+    }
+  }
+
+  lines.push(`\nWhen answering, use this context to give SPECIFIC advice. Don't give generic answers — reference the user's actual country, device, balance, and recent activity.`);
+
+  return lines.join("\n");
+}
+
+// ─── IP Lookup ────────────────────────────────────────────────────────────────
+async function lookupIp(ip: string) {
+  try {
+    const apiRes = await fetch(
+      `http://ip-api.com/json/${ip}?fields=status,country,countryCode,regionName,city,isp,org,proxy,hosting,mobile`,
+      { signal: AbortSignal.timeout(4000) }
+    );
+    if (!apiRes.ok) return null;
+    const d = await apiRes.json() as Record<string, unknown>;
+    const isProxy = d.proxy === true;
+    const isHosting = d.hosting === true;
+    const isMobile = d.mobile === true;
+    let riskScore = "low";
+    let riskReason = isMobile ? "Mobile residential IP — great for offers" : "Clean residential IP — ideal for offers";
+    if (isProxy || isHosting) {
+      riskScore = "high";
+      riskReason = isProxy ? "VPN or proxy detected — must disable before completing offers" : "Datacenter/server IP — offerwalls will block earnings";
+    }
+    return {
+      country: (d.country as string) ?? "Unknown",
+      countryCode: (d.countryCode as string) ?? "",
+      city: (d.city as string) ?? "",
+      isp: (d.isp as string) ?? "",
+      isProxy, isHosting, isMobile, riskScore, riskReason,
+    };
+  } catch {
+    return null;
+  }
+}
+
+// ─── /api/ai/context ──────────────────────────────────────────────────────────
+router.get("/ai/context", async (req: Request, res: Response) => {
+  if (!req.isAuthenticated()) { res.status(401).json({ error: "Unauthorized" }); return; }
+
+  const userId = (req.user as { id: string }).id;
+  const rawIp = ((req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket?.remoteAddress || "").replace(/^::ffff:/, "");
+
+  const [userCtx, ipData] = await Promise.all([
+    fetchUserContext(userId).catch(() => null),
+    lookupIp(rawIp),
+  ]);
+
+  res.json({
+    balance: userCtx?.profile ? parseFloat(userCtx.profile.balance) : 0,
+    totalEarned: userCtx?.profile ? parseFloat(userCtx.profile.totalEarned) : 0,
+    recentConversionsCount: userCtx?.recentConversions.length ?? 0,
+    pendingWithdrawalsCount: userCtx?.pendingWithdrawals.length ?? 0,
+    country: ipData?.country ?? "Unknown",
+    countryCode: ipData?.countryCode ?? "",
+    city: ipData?.city ?? "",
+    isp: ipData?.isp ?? "",
+    isProxy: ipData?.isProxy ?? false,
+    isHosting: ipData?.isHosting ?? false,
+    isMobile: ipData?.isMobile ?? false,
+    riskScore: ipData?.riskScore ?? "low",
+    riskReason: ipData?.riskReason ?? "",
+    ip: rawIp,
+  });
+});
+
+// ─── /api/ai/chat ─────────────────────────────────────────────────────────────
+router.post("/ai/chat", async (req: Request, res: Response) => {
+  if (!req.isAuthenticated()) { res.status(401).json({ error: "Unauthorized" }); return; }
+
+  const userId = (req.user as { id: string }).id;
+  const {
+    messages,
+    device = "Unknown",
+    isMobile = false,
+    country, countryCode, city, isp,
+    isProxy, isHosting, riskScore, riskReason,
+  } = req.body as {
     messages: Array<{ role: "user" | "assistant"; content: string }>;
-    userCountry?: string;
-    userRisk?: string;
+    device?: string;
+    isMobile?: boolean;
+    country?: string;
+    countryCode?: string;
+    city?: string;
+    isp?: string;
+    isProxy?: boolean;
+    isHosting?: boolean;
+    riskScore?: string;
+    riskReason?: string;
   };
 
   if (!Array.isArray(messages) || messages.length === 0) {
@@ -67,109 +303,141 @@ router.post("/ai/chat", async (req: Request, res: Response) => {
   res.setHeader("Connection", "keep-alive");
   res.setHeader("X-Accel-Buffering", "no");
 
-  const contextNote = userCountry
-    ? `\n[User context: Country = ${userCountry}${userRisk ? `, IP risk = ${userRisk}` : ""}. Tailor your offer recommendations to this country.]`
-    : "";
-
-  const systemWithContext = SYSTEM_PROMPT + contextNote;
+  const rawIp = ((req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket?.remoteAddress || "").replace(/^::ffff:/, "");
 
   try {
+    const [userCtx, ipData] = await Promise.all([
+      fetchUserContext(userId).catch(() => null),
+      (country ? Promise.resolve({ country, countryCode: countryCode ?? "", city: city ?? "", isp: isp ?? "", isProxy: isProxy ?? false, isHosting: isHosting ?? false, isMobile: isMobile ?? false, riskScore: riskScore ?? "low", riskReason: riskReason ?? "" }) : lookupIp(rawIp)),
+    ]);
+
+    const ip = ipData ?? { country: "Unknown", countryCode: "", city: "", isp: "", isProxy: false, isHosting: false, isMobile: false, riskScore: "low", riskReason: "Unknown" };
+
+    const contextBlock = buildContextBlock({
+      userId,
+      country: ip.country,
+      countryCode: ip.countryCode,
+      city: ip.city,
+      isp: ip.isp,
+      device,
+      isMobile: ip.isMobile,
+      isProxy: ip.isProxy,
+      isHosting: ip.isHosting,
+      riskScore: ip.riskScore,
+      riskReason: ip.riskReason,
+      profile: userCtx?.profile ?? null,
+      recentConversions: userCtx?.recentConversions ?? [],
+      recentClicks: userCtx?.recentClicks ?? [],
+      pendingWithdrawals: userCtx?.pendingWithdrawals ?? [],
+    });
+
+    const lastUserMsg = messages[messages.length - 1]?.content ?? "";
+    const isSimple = lastUserMsg.length < 80 && !lastUserMsg.includes("why") && !lastUserMsg.includes("not credit");
+    const model = chooseModel({ isSimple, hasUserData: !!userCtx?.profile });
+
+    const systemPrompt = `You are WinWi AI — the intelligent platform assistant for WinWi (winwi.site). You are NOT a general chatbot. You are a specialized expert assistant for this rewards platform only.
+
+Your role:
+- Offerwall expert & earning coach
+- Reward troubleshooting specialist  
+- Personalized earning guide based on the user's real situation
+- Platform support agent with direct context access
+
+Your personality:
+- Smart, direct, practical — no filler words
+- Specific to this platform and this user's situation
+- Short to medium responses — users want answers, not essays
+- Use bullet points for lists, but don't overdo formatting
+- End with a brief actionable next step when relevant
+
+CRITICAL RULES:
+1. NEVER give generic chatbot answers like "try again later" or "contact support" or "it depends"
+2. ALWAYS reference the user's actual country, device, balance, IP risk, and recent activity when relevant
+3. If IP risk is HIGH (VPN detected), ALWAYS warn about this FIRST before any other advice
+4. Stay 100% focused on WinWi, rewards, offerwalls, and earnings — redirect off-topic questions back to helping them earn
+5. Ask at most ONE clarifying question per response, only when truly necessary
+
+${PLATFORM_KNOWLEDGE}
+
+${contextBlock}`;
+
     const geminiMessages = messages.map(m => ({
       role: m.role === "assistant" ? "model" as const : "user" as const,
       parts: [{ text: m.content }],
     }));
 
-    const stream = await ai.models.generateContentStream({
-      model: "gemini-3-flash-preview",
-      contents: [
-        { role: "user", parts: [{ text: systemWithContext }] },
-        { role: "model", parts: [{ text: "Understood! I'm WinWi AI, ready to help you maximize your earnings." }] },
-        ...geminiMessages,
-      ],
-      config: { maxOutputTokens: 8192 },
-    });
+    if (model === "gemini") {
+      const stream = await ai.models.generateContentStream({
+        model: "gemini-2.0-flash",
+        contents: [
+          { role: "user", parts: [{ text: systemPrompt }] },
+          { role: "model", parts: [{ text: "Understood. I'm WinWi AI, ready to give specific, contextual help for this user." }] },
+          ...geminiMessages,
+        ],
+        config: { maxOutputTokens: 1024, temperature: 0.65 },
+      });
 
-    for await (const chunk of stream) {
-      const text = chunk.text;
-      if (text) {
-        res.write(`data: ${JSON.stringify({ content: text })}\n\n`);
+      for await (const chunk of stream) {
+        const text = chunk.text;
+        if (text) res.write(`data: ${JSON.stringify({ content: text })}\n\n`);
       }
     }
 
     res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
     res.end();
+
   } catch (err) {
     logger.error({ err }, "AI chat error");
-    res.write(`data: ${JSON.stringify({ error: "AI unavailable, please try again." })}\n\n`);
+    res.write(`data: ${JSON.stringify({ error: "AI temporarily unavailable. Please try again in a moment." })}\n\n`);
     res.end();
   }
 });
 
+// ─── /api/ai/ip-check ────────────────────────────────────────────────────────
 router.get("/ai/ip-check", async (req: Request, res: Response) => {
-  if (!req.isAuthenticated()) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
+  if (!req.isAuthenticated()) { res.status(401).json({ error: "Unauthorized" }); return; }
 
-  const ip =
-    (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ||
-    req.socket?.remoteAddress ||
-    "";
-
-  const cleanIp = ip.replace(/^::ffff:/, "");
+  const ip = ((req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket?.remoteAddress || "").replace(/^::ffff:/, "");
 
   try {
     const apiRes = await fetch(
-      `http://ip-api.com/json/${cleanIp}?fields=status,country,countryCode,regionName,city,isp,org,proxy,hosting,mobile`,
+      `http://ip-api.com/json/${ip}?fields=status,country,countryCode,regionName,city,isp,org,proxy,hosting,mobile`,
       { signal: AbortSignal.timeout(5000) }
     );
 
-    if (!apiRes.ok) {
-      res.json({ ip: cleanIp, error: "lookup failed" });
-      return;
-    }
+    if (!apiRes.ok) { res.json({ ip, error: "lookup failed" }); return; }
 
     const data = await apiRes.json() as Record<string, unknown>;
-
     const isProxy = data.proxy === true;
     const isHosting = data.hosting === true;
     const isMobile = data.mobile === true;
 
     let riskScore: "low" | "medium" | "high";
     let riskReason: string;
-
     if (isProxy || isHosting) {
       riskScore = "high";
-      riskReason = isProxy
-        ? "VPN or proxy detected — disable it before completing offers"
-        : "Datacenter/server IP — offerwalls may block your earnings";
+      riskReason = isProxy ? "VPN or proxy detected — disable it before completing offers" : "Datacenter/server IP — offerwalls may block your earnings";
     } else if (data.status === "fail") {
       riskScore = "medium";
       riskReason = "Could not determine IP type — proceed with caution";
     } else {
       riskScore = "low";
-      riskReason = isMobile
-        ? "Mobile IP — great for offer completion"
-        : "Residential IP — perfect for completing offers";
+      riskReason = isMobile ? "Mobile IP — great for offer completion" : "Residential IP — perfect for completing offers";
     }
 
     res.json({
-      ip: cleanIp,
+      ip,
       country: data.country ?? "Unknown",
       countryCode: data.countryCode ?? "",
       region: data.regionName ?? "",
       city: data.city ?? "",
       isp: data.isp ?? "",
       org: data.org ?? "",
-      isProxy,
-      isHosting,
-      isMobile,
-      riskScore,
-      riskReason,
+      isProxy, isHosting, isMobile, riskScore, riskReason,
     });
   } catch (err) {
     logger.warn({ err }, "IP check failed");
-    res.json({ ip: cleanIp, error: "lookup failed" });
+    res.json({ ip, error: "lookup failed" });
   }
 });
 

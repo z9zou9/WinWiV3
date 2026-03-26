@@ -1,0 +1,160 @@
+I want WinWi AI to be a **custom AI assistant for my website**, not a general chatbot.
+
+My goal is not to build a normal AI chat box that gives generic answers.
+I want an AI assistant that is deeply connected to my platform, understands my users, understands my offerwalls, and gives practical answers based on real website data.
+
+## Main idea
+
+WinWi AI should behave like:
+
+* an **offerwall expert**
+* a **reward troubleshooting assistant**
+* a **smart earning guide**
+* a **user support helper**
+
+It must help users with:
+
+* choosing the best offers for their country and device
+* understanding which offerwalls are best for them
+* avoiding mistakes that cause offers not to credit
+* troubleshooting missing rewards
+* understanding task requirements
+* getting practical earning advice based on their situation
+
+## Important requirement
+
+I do **not** want generic AI answers like:
+
+* “Please try again later”
+* “Contact support”
+* “Complete the offer carefully”
+* “It depends”
+
+Instead, I want the AI to use **real contextual information from my website** before answering.
+
+## The AI must be customized with website context
+
+For every AI response, pass as much useful context as possible, such as:
+
+* user country
+* user city if available
+* device type (mobile or desktop)
+* IP quality / IP score / risk status
+* available offerwalls on the site
+* available offers for that user
+* offer requirements
+* reward status
+* pending rewards
+* recent failed credits
+* postback or conversion status if available
+* common support/troubleshooting rules
+* user history if available
+
+## Examples of smart behavior
+
+If a user asks:
+“Which offers are best for me?”
+
+The AI should not give a generic answer.
+It should answer based on:
+
+* the user’s country
+* their device
+* their IP quality
+* currently available offers
+* best-performing offerwalls
+
+If a user asks:
+“Why didn’t my reward credit?”
+
+The AI should check available context such as:
+
+* whether the offer click was registered
+* whether there is a pending reward
+* whether postback arrived
+* whether the user changed device or network
+* whether the task requires first-time install
+* whether the IP looked risky
+
+Then it should give a practical answer.
+
+## I want a custom system prompt
+
+Create a strong system prompt that defines WinWi AI as a website-specific assistant for WinWi.
+
+It should be instructed to:
+
+* stay focused on rewards, offerwalls, earning guidance, and troubleshooting
+* avoid generic chatbot replies
+* be practical and direct
+* use context from the website
+* ask at most one short clarifying question only when necessary
+* prefer helpful action steps over long explanations
+
+## I want tools / helper functions
+
+Please design the AI architecture so it can call internal helper functions or backend endpoints, for example:
+
+* getUserCountry()
+* getUserDevice()
+* getIpScore()
+* getAvailableOfferwalls()
+* getBestOffersForUser()
+* getOfferRequirements(offerId)
+* checkRewardStatus(userId)
+* checkPendingRewards(userId)
+* checkPostbackStatus(clickId)
+* getRecentOfferActivity(userId)
+
+The AI should combine model intelligence with real backend data.
+
+## I want a hybrid AI model architecture
+
+I plan to use Gemini and Llama 4.
+
+Please implement the logic like this:
+
+* Gemini = primary model for deeper reasoning and support
+* Llama 4 = fast model for simple responses and fallback
+* Add a routing layer to decide which model to use
+* If Gemini fails, use Llama 4 as fallback
+* Keep responses fast, useful, and specific
+
+## Response style I want
+
+The AI should sound:
+
+* smart
+* helpful
+* practical
+* short to medium length
+* specific to my website
+
+It should not sound like a random public chatbot.
+
+## UX requirements
+
+I want quick action modes inside the UI, such as:
+
+* Fastest earning
+* Best offers for my country
+* Safest offers
+* Why didn’t my reward credit?
+* Help me choose an offerwall
+* Check my IP quality
+
+## What I want you to build
+
+Please transform the current WinWi AI from a general chatbot into a **custom platform assistant** with:
+
+1. strong system prompt
+2. website context injection
+3. backend helper tools
+4. Gemini + Llama 4 routing
+5. support/troubleshooting logic
+6. recommendation logic
+7. practical, non-generic answers
+
+## Final goal
+
+I want WinWi AI to feel like a real intelligent assistant built specifically for my rewards platform, not just a beautiful chat UI connected to a generic AI model.
