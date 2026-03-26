@@ -129,7 +129,7 @@ function scoreLabel(s: number) {
 
 // ── Small animated ring (like the reference image) ───────────────────────────
 function MiniRing({ score }: { score: number }) {
-  const R = 17, SW = 3.5, SIZE = 42;
+  const R = 26, SW = 4.5, SIZE = 62;
   const circ = 2 * Math.PI * R;
   const cx = SIZE / 2, cy = SIZE / 2;
   const [displayed, setDisplayed] = useState(0);
@@ -160,7 +160,7 @@ function MiniRing({ score }: { score: number }) {
           strokeDasharray={`${circ} ${circ}`} strokeDashoffset={offset}
           style={{ filter: `drop-shadow(0 0 4px ${glow})`, transition: "stroke 0.12s" }} />
       </svg>
-      <span className="absolute font-black tabular-nums" style={{ fontSize: 11, color: col, transition: "color 0.12s" }}>
+      <span className="absolute font-black tabular-nums" style={{ fontSize: 15, color: col, transition: "color 0.12s" }}>
         {displayed}
       </span>
     </div>
