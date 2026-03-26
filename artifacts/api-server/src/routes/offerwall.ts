@@ -15,7 +15,7 @@ router.get("/offerwall/status", (_req: Request, res: Response) => {
     adswedmedia: !!process.env.ADSWEDMEDIA_API_KEY,
     flexwall: !!process.env.FLEXWALL_API_KEY,
     playtime: !!process.env.PLAYTIME_APP_ID,
-    adtowall: false,
+    adtowall: !!process.env.ADTOWALL_WALL_ID,
     zadfly: !!process.env.ZADFLY_API_KEY,
     offery: !!process.env.OFFERY_APP_ID,
     pixylabs: !!process.env.PIXYLABS_APP_ID,
@@ -39,6 +39,25 @@ router.get("/offerwall/zadfly-url", (req: Request, res: Response) => {
   res.json({ url });
 });
 
+
+router.get("/offerwall/adtowall-url", (req: Request, res: Response) => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  const wallId = process.env.ADTOWALL_WALL_ID;
+  if (!wallId) {
+    res.status(503).json({ error: "AdTowall not configured" });
+    return;
+  }
+
+  const userId = encodeURIComponent(req.user.id);
+  const url = wallId.startsWith("http://") || wallId.startsWith("https://")
+    ? wallId.replace(/\/[^/]*$/, `/${userId}`)
+    : `https://adtowall.com/${wallId}/${userId}`;
+  res.json({ url });
+});
 
 router.get("/offerwall/playtime-url", (req: Request, res: Response) => {
   if (!req.isAuthenticated()) {
@@ -393,6 +412,108 @@ router.get("/postback/playtime", async (req: Request, res: Response) => {
   }
 });
 
+
+const adtowallHandler = async (req: Request, res: Response) => {
+  const raw = req.query as Record<string, string>;
+
+  const user_id = p(raw, "user_id") ?? p(raw, "sub1") ?? p(raw, "sub3");
+  const payout_usd = p(raw, "payout_usd") ?? p(raw, "revenue") ?? p(raw, "payout_amount") ?? p(raw, "payout");
+  const transaction_id = p(raw, "transaction_id");
+  const conversion_id = p(raw, "conversion_id");
+  const offer_id = p(raw, "offer_id");
+  const offer_name = p(raw, "offer_name");
+  const geo = p(raw, "geo");
+  const timestamp = p(raw, "timestamp");
+
+  if (!user_id || !transaction_id || !payout_usd) {
+    res.status(400).json({ success: false, message: "Missing required parameters: user_id, transaction_id, payout_usd" });
+    return;
+  }
+
+  const rawPayout = parseFloat(payout_usd);
+  if (isNaN(rawPayout) || rawPayout <= 0) {
+    res.status(400).json({ success: false, message: "Invalid payout amount" });
+    return;
+  }
+
+  const [rateRow] = await db
+    .select()
+    .from(platformSettingsTable)
+    .where(eq(platformSettingsTable.key, "offerwall_rates"));
+  const rates = (rateRow?.value ?? {}) as Record<string, number>;
+  const rate = typeof rates["adtowall"] === "number" ? rates["adtowall"] : 100;
+  const payoutAmount = parseFloat((rawPayout * rate / 100).toFixed(4));
+  const clickId = `atw_${transaction_id}`;
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select({ id: conversionsTable.id })
+        .from(conversionsTable)
+        .where(eq(conversionsTable.clickId, clickId));
+
+      if (existing) return { duplicate: true };
+
+      const [profile] = await tx
+        .select({ userId: userProfilesTable.userId, status: userProfilesTable.status })
+        .from(userProfilesTable)
+        .where(eq(userProfilesTable.userId, user_id));
+
+      if (!profile) return { notFound: true };
+      if (profile.status === "banned") return { banned: true };
+
+      await tx.insert(conversionsTable).values({
+        clickId,
+        userId: user_id,
+        offerId: null,
+        amount: String(payoutAmount),
+        status: "completed",
+        postbackData: { source: "adtowall", transaction_id, conversion_id, offer_id, offer_name, geo, timestamp },
+      }).onConflictDoNothing();
+
+      await tx
+        .update(userProfilesTable)
+        .set({
+          balance: sql`${userProfilesTable.balance} + ${payoutAmount}`,
+          totalEarned: sql`${userProfilesTable.totalEarned} + ${payoutAmount}`,
+        })
+        .where(eq(userProfilesTable.userId, user_id));
+
+      await tx.insert(notificationsTable).values({
+        userId: user_id,
+        title: "Offer Completed!",
+        message: `You earned $${payoutAmount.toFixed(2)} from "${offer_name ?? "an AdTowall offer"}"`,
+        type: "success",
+      });
+
+      return { success: true, payoutAmount };
+    });
+
+    if ("duplicate" in result && result.duplicate) {
+      res.json({ success: false, message: "Duplicate conversion" });
+      return;
+    }
+    if ("notFound" in result && result.notFound) {
+      res.status(404).json({ success: false, message: "User not found" });
+      return;
+    }
+    if ("banned" in result && result.banned) {
+      logger.warn({ user_id, transaction_id }, "AdTowall postback rejected — user is banned");
+      res.json({ success: true, message: "Processed" });
+      return;
+    }
+
+    logger.info({ user_id, payoutAmount, transaction_id, offer_name, geo }, "AdTowall conversion credited");
+    res.json({ success: true, message: "Conversion credited" });
+  } catch (err) {
+    logger.error({ err, user_id, transaction_id }, "AdTowall postback error");
+    res.status(500).json({ success: false, message: "Internal error" });
+  }
+};
+
+// Both /adtowall and /adtogame (legacy alias) share the same handler
+router.get("/postback/adtowall", adtowallHandler);
+router.get("/postback/adtogame", adtowallHandler);
 
 router.get("/postback/zadfly", async (req: Request, res: Response) => {
   const raw = req.query as Record<string, string>;
