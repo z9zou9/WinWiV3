@@ -421,7 +421,7 @@ const adtowallHandler = async (req: Request, res: Response) => {
   const transaction_id = p(raw, "transaction_id");
   const conversion_id = p(raw, "conversion_id");
   const offer_id = p(raw, "offer_id");
-  const offer_name = p(raw, "offer_name");
+  const offer_name = p(raw, "offer_name") ?? p(raw, "event_name") ?? p(raw, "event");
   const geo = p(raw, "geo");
   const timestamp = p(raw, "timestamp");
 
