@@ -16,6 +16,9 @@
       "path": "./lib/integrations-gemini-ai"
     },
     {
+      "path": "./lib/integrations-openrouter-ai"
+    },
+    {
       "path": "./lib/api-zod"
     },
     {

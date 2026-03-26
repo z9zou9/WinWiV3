@@ -181,6 +181,9 @@ importers:
       '@workspace/integrations-openai-ai-server':
         specifier: workspace:*
         version: link:../../lib/integrations-openai-ai-server
+      '@workspace/integrations-openrouter-ai':
+        specifier: workspace:*
+        version: link:../../lib/integrations-openrouter-ai
       bcryptjs:
         specifier: ^3.0.3
         version: 3.0.3
@@ -679,6 +682,18 @@ importers:
   lib/integrations-openai-ai-react: {}
 
   lib/integrations-openai-ai-server:
+    dependencies:
+      openai:
+        specifier: ^6.27.0
+        version: 6.32.0(ws@8.20.0)(zod@4.3.6)
+      p-limit:
+        specifier: ^7.3.0
+        version: 7.3.0
+      p-retry:
+        specifier: ^7.1.1
+        version: 7.1.1
+
+  lib/integrations-openrouter-ai:
     dependencies:
       openai:
         specifier: ^6.27.0

@@ -173,3 +173,32 @@ export const contactMessagesTable = pgTable("contact_messages", {
 });
 
 export type ContactMessage = typeof contactMessagesTable.$inferSelect;
+
+// ── AI Feedback ───────────────────────────────────────────────────────────────
+export const aiFeedbackTable = pgTable("ai_feedback", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id", { length: 255 }).references(() => usersTable.id, { onDelete: "cascade" }),
+  question: text("question").notNull(),
+  answer: text("answer").notNull(),
+  model: varchar("model", { length: 30 }).notNull().default("gemini"),
+  feedback: varchar("feedback", { length: 10 }).notNull(),
+  country: varchar("country", { length: 100 }),
+  device: varchar("device", { length: 50 }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type AiFeedback = typeof aiFeedbackTable.$inferSelect;
+
+// ── AI Query Patterns (learning) ──────────────────────────────────────────────
+export const aiPatternsTable = pgTable("ai_patterns", {
+  id: serial("id").primaryKey(),
+  queryType: varchar("query_type", { length: 60 }).notNull(),
+  country: varchar("country", { length: 100 }).notNull().default(""),
+  device: varchar("device", { length: 50 }).notNull().default(""),
+  count: integer("count").notNull().default(1),
+  upvotes: integer("upvotes").notNull().default(0),
+  downvotes: integer("downvotes").notNull().default(0),
+  lastSeen: timestamp("last_seen", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type AiPattern = typeof aiPatternsTable.$inferSelect;

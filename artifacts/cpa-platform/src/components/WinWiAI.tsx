@@ -26,6 +26,8 @@ interface Message {
   content: string;
   streaming?: boolean;
   ipCheck?: IpCheckData;
+  model?: "gemini" | "llama4";
+  feedback?: "up" | "down";
 }
 
 interface UserContext {
@@ -47,12 +49,12 @@ interface UserContext {
 }
 
 const QUICK_ACTIONS = [
-  { icon: "⚡", label: "Fastest earning", msg: "What's the fastest way to earn money right now for my country and device?" },
-  { icon: "🌍", label: "Best offers for me", msg: "What are the best offers and offerwalls available for my country and device right now?" },
-  { icon: "🛡️", label: "Safest offers", msg: "Which offers are the safest and most reliable to complete without issues or denials?" },
-  { icon: "❓", label: "Reward didn't credit", msg: "My reward didn't credit after completing an offer. Help me troubleshoot why." },
-  { icon: "🧭", label: "Choose an offerwall", msg: "Help me pick the best offerwall for my situation. Tell me which ones work best for me." },
-  { icon: "📡", label: "Check my IP status", msg: "__IP_CHECK__" },
+  { icon: "⚡", label: "Fastest earning", msg: "What's the fastest way to earn right now for my country and device?" },
+  { icon: "🌍", label: "Best for my country", msg: "Which offerwalls and offers work best for my country and device?" },
+  { icon: "🛡️", label: "Safest offers", msg: "Which offers are safest and most reliable to complete without denials?" },
+  { icon: "❓", label: "Reward didn't credit", msg: "My reward didn't credit after completing an offer. Why and what can I do?" },
+  { icon: "💰", label: "How to cash out", msg: "How do I withdraw my balance? What are the minimums and how long does it take?" },
+  { icon: "📡", label: "Check my IP", msg: "__IP_CHECK__" },
 ];
 
 const FLAG = (code: string) => `https://flagcdn.com/32x24/${code.toLowerCase()}.png`;
@@ -427,11 +429,12 @@ function AiOptions({ options, onSend, disabled }: {
   );
 }
 
-function MessageBubble({ msg, isLast, onSend, loading }: {
+function MessageBubble({ msg, isLast, onSend, loading, onFeedback }: {
   msg: Message;
   isLast?: boolean;
   onSend?: (msg: string) => void;
   loading?: boolean;
+  onFeedback?: (fb: "up" | "down") => void;
 }) {
   const isUser = msg.role === "user";
 
@@ -486,6 +489,28 @@ function MessageBubble({ msg, isLast, onSend, loading }: {
             {/* Dynamic AI options — always shown after streaming finishes */}
             {!isUser && !msg.streaming && onSend && (
               <AiOptions options={options} onSend={onSend} disabled={!!loading} />
+            )}
+
+            {/* Feedback + model badge */}
+            {!isUser && !msg.streaming && msg.content && onFeedback && (
+              <div className="flex items-center gap-2 pl-9 mt-0.5">
+                {msg.model && (
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
+                    style={{ background: msg.model === "gemini" ? "rgba(99,102,241,0.18)" : "rgba(16,185,129,0.15)", color: msg.model === "gemini" ? "#a5b4fc" : "#6ee7b7", border: msg.model === "gemini" ? "1px solid rgba(99,102,241,0.25)" : "1px solid rgba(16,185,129,0.22)" }}>
+                    {msg.model === "gemini" ? "Gemini" : "Llama 4"}
+                  </span>
+                )}
+                <button
+                  onClick={() => !msg.feedback && onFeedback("up")}
+                  className={`text-[13px] px-2 py-0.5 rounded-full transition-all duration-150 ${msg.feedback === "up" ? "bg-emerald-500/20 text-emerald-400" : "text-white/30 hover:text-emerald-400 hover:bg-emerald-500/10"}`}
+                  title="Helpful"
+                >👍</button>
+                <button
+                  onClick={() => !msg.feedback && onFeedback("down")}
+                  className={`text-[13px] px-2 py-0.5 rounded-full transition-all duration-150 ${msg.feedback === "down" ? "bg-red-500/20 text-red-400" : "text-white/30 hover:text-red-400 hover:bg-red-500/10"}`}
+                  title="Not helpful"
+                >👎</button>
+              </div>
             )}
           </>
         );
@@ -577,11 +602,18 @@ export function WinWiAI() {
             if (!line.startsWith("data: ")) continue;
             try {
               const evt = JSON.parse(line.slice(6));
+              if (evt.model && !evt.done) {
+                setMessages(prev => {
+                  const updated = [...prev];
+                  updated[assistantIdx] = { ...updated[assistantIdx], model: evt.model };
+                  return updated;
+                });
+              }
               if (evt.content) {
                 fullContent += evt.content;
                 setMessages(prev => {
                   const updated = [...prev];
-                  updated[assistantIdx] = { role: "assistant", content: fullContent, streaming: true };
+                  updated[assistantIdx] = { role: "assistant", content: fullContent, streaming: true, model: updated[assistantIdx]?.model };
                   return updated;
                 });
               }
@@ -592,6 +624,7 @@ export function WinWiAI() {
                     role: "assistant",
                     content: fullContent || (evt.error ?? "Something went wrong. Please try again."),
                     streaming: false,
+                    model: evt.model ?? updated[assistantIdx]?.model,
                   };
                   return updated;
                 });
@@ -665,6 +698,32 @@ export function WinWiAI() {
       sendMessage(input);
     }
   };
+
+  const handleFeedback = useCallback((msgIndex: number, fb: "up" | "down") => {
+    setMessages(prev => {
+      const updated = [...prev];
+      if (updated[msgIndex]) updated[msgIndex] = { ...updated[msgIndex], feedback: fb };
+      return updated;
+    });
+
+    const aiMsg = messages[msgIndex];
+    const prevUserMsg = [...messages].slice(0, msgIndex).reverse().find(m => m.role === "user");
+    if (!aiMsg?.content || !prevUserMsg) return;
+
+    fetch(`${API_BASE}/ai/feedback`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        question: prevUserMsg.content,
+        answer: aiMsg.content,
+        model: aiMsg.model ?? "gemini",
+        feedback: fb,
+        country: ctx?.country ?? "",
+        device: ctx?.isMobile ? "mobile" : "desktop",
+      }),
+    }).catch(() => {});
+  }, [messages, ctx]);
 
   return (
     <>
@@ -834,6 +893,7 @@ export function WinWiAI() {
                       isLast={i === messages.length - 1}
                       onSend={sendMessage}
                       loading={loading}
+                      onFeedback={msg.role === "assistant" ? (fb) => handleFeedback(i, fb) : undefined}
                     />
                   ))}
                   <div ref={bottomRef} />

@@ -4,21 +4,28 @@
 
 pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
 
-## Project: EarnWave - CPA Rewards Platform
+## Project: WinWi - CPA Rewards Platform (winwi.site)
 
-A full-featured CPA rewards platform (similar to Freecash.com) where users complete offers (apps, games, surveys) to earn money. Users can withdraw earnings via PayPal or Crypto (USDT TRC20/BEP20).
+A full-featured CPA rewards platform where users complete offers (apps, games, surveys) to earn USD. Currency: $1 = 1,000 points. Withdrawals: Binance, CWallet, USDT TRC20/BEP20, PayPal, Visa Gift Card.
 
 ### Key Features
 - Landing page with hero, features, and CTA
 - User dashboard with balance overview and recent activity
-- Offerwall with categories (games, surveys, apps, finance) and click tracking
+- Offerwall tabs: AdTowall, Pixylabs, Offery, Playtime, Adswedmedia, Zadfly, FlexWall (future)
 - Activity history (clicks + conversions)
-- Withdrawals (PayPal, Crypto USDT) with $5 minimum
+- Withdrawals with minimums: Binance/CWallet $0.10, USDT TRC20 $1, BEP20 $5, PayPal $20, Visa $1
 - Notifications system
 - User profile management
 - Admin panel: analytics charts, offer CRUD, withdrawal approvals, fraud monitoring
 - CPA postback support: `GET /api/track/postback?click_id=<id>&status=completed`
 - Anti-fraud: device fingerprint collision detection, private IP detection, risk scoring
+- **WinWi AI**: Floating chat assistant powered by dual-model routing:
+  - Llama 4 Maverick (via OpenRouter) for fast/simple queries
+  - Gemini 2.5 Flash for complex troubleshooting
+  - IP card shown in chat empty state (Scamalytics integration)
+  - Thumbs up/down feedback per message stored in `ai_feedback` table
+  - Query pattern logging in `ai_patterns` table
+  - Personalized with real user balance, earnings, country, device
 
 ## Stack
 
