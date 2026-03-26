@@ -9,6 +9,7 @@ import notificationsRouter from "./notifications";
 import adminRouter from "./admin";
 import contactRouter from "./contact";
 import offerwallRouter from "./offerwall";
+import aiRouter from "./ai";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use(notificationsRouter);
 router.use(adminRouter);
 router.use(contactRouter);
 router.use(offerwallRouter);
+router.use(aiRouter);
 
 export default router;

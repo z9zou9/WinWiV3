@@ -10,6 +10,7 @@ import { PaymentBgAnimation } from "../PaymentBgAnimation";
 import { OnboardingTour } from "../OnboardingTour";
 import { useOnboarding } from "@/hooks/useOnboarding";
 import { OfferwallProvider } from "@/contexts/OfferwallContext";
+import { WinWiAI } from "../WinWiAI";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -71,6 +72,7 @@ export function AppLayout({ children, requireAdmin = false }: AppLayoutProps) {
         </main>
         <BottomNav />
         <OnboardingTour step={step} name={user?.firstName} onNext={next} onSkip={skip} />
+        <WinWiAI />
       </div>
     </OfferwallProvider>
   );
