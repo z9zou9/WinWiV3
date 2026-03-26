@@ -127,117 +127,138 @@ function scoreLabel(s: number) {
   return "High risk";
 }
 
-// ── IP Check card — rectangular design ───────────────────────────────────────
-function IpCheckCard({ data, compact }: { data: IpCheckData; compact?: boolean }) {
+// ── Small animated ring (like the reference image) ───────────────────────────
+function MiniRing({ score }: { score: number }) {
+  const R = 17, SW = 3.5, SIZE = 42;
+  const circ = 2 * Math.PI * R;
+  const cx = SIZE / 2, cy = SIZE / 2;
   const [displayed, setDisplayed] = useState(0);
 
   useEffect(() => {
-    const duration = 1200;
+    const duration = 1300;
     const start = performance.now();
     let raf: number;
     function tick(now: number) {
       const p = Math.min((now - start) / duration, 1);
       const ease = 1 - Math.pow(1 - p, 4);
-      setDisplayed(Math.round(ease * data.score));
+      setDisplayed(Math.round(ease * score));
       if (p < 1) raf = requestAnimationFrame(tick);
     }
-    const t = setTimeout(() => { raf = requestAnimationFrame(tick); }, 200);
+    const t = setTimeout(() => { raf = requestAnimationFrame(tick); }, 160);
     return () => { clearTimeout(t); cancelAnimationFrame(raf); };
-  }, [data.score]);
+  }, [score]);
 
+  const col = scoreColor(displayed);
+  const glow = scoreGlow(displayed);
+  const offset = circ * (1 - displayed / 100);
+
+  return (
+    <div className="relative flex items-center justify-center flex-shrink-0" style={{ width: SIZE, height: SIZE }}>
+      <svg width={SIZE} height={SIZE} style={{ transform: "rotate(-90deg)" }}>
+        <circle cx={cx} cy={cy} r={R} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth={SW} />
+        <circle cx={cx} cy={cy} r={R} fill="none" stroke={col} strokeWidth={SW} strokeLinecap="round"
+          strokeDasharray={`${circ} ${circ}`} strokeDashoffset={offset}
+          style={{ filter: `drop-shadow(0 0 4px ${glow})`, transition: "stroke 0.12s" }} />
+      </svg>
+      <span className="absolute font-black tabular-nums" style={{ fontSize: 11, color: col, transition: "color 0.12s" }}>
+        {displayed}
+      </span>
+    </div>
+  );
+}
+
+// ── IP Check card — matches reference design ──────────────────────────────────
+function IpCheckCard({ data }: { data: IpCheckData }) {
   if (data.error && !data.maskedIp) {
     return (
-      <motion.div
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="rounded-xl px-3 py-2 text-[11px] text-white/50"
-        style={GLASS.aiBubble}>
+      <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
+        className="rounded-2xl px-3.5 py-2.5 text-[11px] text-white/50" style={GLASS.aiBubble}>
         Could not look up IP: {data.error}
       </motion.div>
     );
   }
 
-  const col = scoreColor(displayed);
-  const glow = scoreGlow(displayed);
-  const lbl = scoreLabel(data.score);
+  const riskCol = scoreColor(data.score);
+  const riskBg = data.score <= 25 ? "rgba(52,211,153,0.12)" : data.score <= 50 ? "rgba(251,191,36,0.1)" : "rgba(248,113,113,0.1)";
+  const riskBorder = data.score <= 25 ? "rgba(52,211,153,0.28)" : data.score <= 50 ? "rgba(251,191,36,0.24)" : "rgba(248,113,113,0.24)";
+  const riskLbl = scoreLabel(data.score);
   const vpnOk = data.vpnStatus === "Clean";
-  const border = data.score <= 25 ? "rgba(52,211,153,0.2)" : data.score <= 50 ? "rgba(251,191,36,0.2)" : "rgba(248,113,113,0.2)";
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ type: "spring", stiffness: 360, damping: 28 }}
+      initial={{ opacity: 0, scale: 0.95, y: 8 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      transition={{ type: "spring", stiffness: 380, damping: 28 }}
+      className="w-full rounded-2xl overflow-hidden"
       style={{
-        borderRadius: 16,
-        overflow: "hidden",
-        background: "rgba(8,12,24,0.96)",
-        border: `1px solid ${border}`,
-        borderLeft: `3px solid ${col}`,
-        boxShadow: `0 8px 28px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05)`,
+        background: "rgba(8,12,24,0.92)",
+        border: "1px solid rgba(255,255,255,0.08)",
+        boxShadow: "0 8px 28px rgba(0,0,0,0.5)",
         backdropFilter: "blur(20px)",
-        maxWidth: compact ? 240 : 260,
-        width: "100%",
       }}>
 
-      {/* Header */}
-      <div className="flex items-center justify-between px-3 pt-2.5 pb-2"
-        style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
-        <div className="flex items-center gap-1.5">
-          <WinWiLogo size={12} />
-          <span className="text-[11px] font-bold text-white/80">IP Risk Report</span>
-        </div>
-        {data.countryCode && (
-          <div className="flex items-center gap-1">
-            <img src={FLAG(data.countryCode)} alt={data.country}
-              style={{ width: 14, height: 10, objectFit: "cover", borderRadius: 2 }}
-              onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />
-            <span className="text-[8px] text-white/35 font-medium">{data.countryCode}</span>
+      {/* ── Header row ── */}
+      <div className="flex items-center justify-between px-4 pt-3 pb-2.5"
+        style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+        {/* Logo + name */}
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-xl flex items-center justify-center"
+            style={{ background: "linear-gradient(135deg, #3b2f9e, #5b3fcf)", border: "1px solid rgba(139,92,246,0.4)" }}>
+            <WinWiLogo size={15} />
           </div>
-        )}
-      </div>
-
-      {/* Body: score | divider | stats */}
-      <div className="flex items-stretch px-3 py-2.5 gap-3">
-        {/* Score column */}
-        <div className="flex flex-col items-center justify-center flex-shrink-0" style={{ width: 56 }}>
-          <motion.span
-            className="font-black tabular-nums leading-none"
-            style={{ fontSize: 36, color: col, textShadow: `0 0 18px ${glow}`, transition: "color 0.12s" }}>
-            {displayed}
-          </motion.span>
-          <span className="text-[9px] text-white/30 font-semibold mt-0.5">/100</span>
-          <div className="mt-1.5 rounded-full px-1.5 py-0.5 text-center"
-            style={{ background: data.score <= 25 ? "rgba(52,211,153,0.12)" : data.score <= 50 ? "rgba(251,191,36,0.1)" : "rgba(248,113,113,0.1)", border: `1px solid ${border}` }}>
-            <span className="text-[7px] font-black uppercase tracking-wide" style={{ color: col }}>{lbl}</span>
+          <div>
+            <p className="text-[12px] font-bold text-white leading-tight">WinWi AI</p>
+            <p className="text-[9px] text-white/35 leading-tight">Smart offer assistant</p>
           </div>
         </div>
 
-        {/* Divider */}
-        <div style={{ width: 1, background: "rgba(255,255,255,0.06)", flexShrink: 0 }} />
-
-        {/* Stats column */}
-        <div className="flex flex-col gap-2 justify-center flex-1">
-          <div>
-            <p className="text-[7.5px] text-white/25 uppercase tracking-widest font-bold mb-0.5">IP Address</p>
-            <p className="text-[12px] font-mono font-black text-white/85">{data.maskedIp || data.ip}</p>
+        {/* Risk badge + country */}
+        <div className="flex items-center gap-2">
+          <div className="rounded-full px-2.5 py-1 text-[10px] font-black"
+            style={{ background: riskBg, border: `1px solid ${riskBorder}`, color: riskCol }}>
+            {riskLbl}
           </div>
-          <div>
-            <p className="text-[7.5px] text-white/25 uppercase tracking-widest font-bold mb-0.5">VPN / Proxy</p>
+          {data.countryCode && (
             <div className="flex items-center gap-1">
-              <div style={{ width: 6, height: 6, borderRadius: "50%", background: vpnOk ? "#34d399" : "#f87171", boxShadow: `0 0 5px ${vpnOk ? "#34d399" : "#f87171"}`, flexShrink: 0 }} />
-              <span className="text-[12px] font-black" style={{ color: vpnOk ? "#34d399" : "#f87171" }}>{data.vpnStatus}</span>
+              <img src={FLAG(data.countryCode)} alt={data.country}
+                style={{ width: 16, height: 12, objectFit: "cover", borderRadius: 2 }}
+                onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />
+              <span className="text-[9px] text-white/40 font-medium">{data.country} · {data.countryCode}</span>
             </div>
-          </div>
+          )}
         </div>
       </div>
 
-      {/* Warning strip */}
+      {/* ── Stats row ── */}
+      <div className="flex items-center px-4 py-3 gap-5">
+        {/* IP */}
+        <div>
+          <p className="text-[8px] text-white/30 uppercase tracking-widest font-bold mb-1">IP Address</p>
+          <p className="text-[13px] font-mono font-black text-white/85">{data.maskedIp || data.ip}</p>
+        </div>
+
+        {/* VPN */}
+        <div>
+          <p className="text-[8px] text-white/30 uppercase tracking-widest font-bold mb-1">VPN</p>
+          <p className="text-[13px] font-black" style={{ color: vpnOk ? "#34d399" : "#f87171" }}>{data.vpnStatus}</p>
+        </div>
+
+        {/* Score */}
+        <div className="flex items-center gap-2 ml-auto">
+          <div>
+            <p className="text-[8px] text-white/30 uppercase tracking-widest font-bold mb-1">Score</p>
+            <p className="text-[10px] text-white/30 font-medium">/100</p>
+          </div>
+          <MiniRing score={data.score} />
+        </div>
+      </div>
+
+      {/* Warning */}
       {(data.isVpn || data.isProxy || data.isTor) && (
-        <div className="px-3 pb-2.5">
-          <div className="rounded-lg px-2.5 py-1.5 text-[10px] font-medium leading-snug"
+        <div className="px-4 pb-3">
+          <div className="rounded-xl px-3 py-2 text-[10px] font-medium"
             style={{ background: "rgba(248,113,113,0.08)", border: "1px solid rgba(248,113,113,0.15)", color: "#fca5a5" }}>
-            ⚠️ {data.isTor ? "Tor detected — disable before offers." : data.isVpn ? "VPN active — turn it off." : "Proxy detected — may block credits."}
+            ⚠️ {data.isTor ? "Tor detected — disable before completing offers." : data.isVpn ? "VPN active — turn it off for offers." : "Proxy detected — may block credits."}
           </div>
         </div>
       )}
@@ -759,7 +780,7 @@ export function WinWiAI() {
                       {/* IP Check Card — always shown */}
                       <AnimatePresence mode="wait">
                         {ipAuto ? (
-                          <IpCheckCard key="ip-card" data={ipAuto} compact />
+                          <IpCheckCard key="ip-card" data={ipAuto} />
                         ) : (
                           <motion.div
                             key="ip-loading"
