@@ -129,9 +129,9 @@ function scoreLabel(s: number) {
 
 // ── Big animated score ring ───────────────────────────────────────────────────
 function BigScoreRing({ targetScore }: { targetScore: number }) {
-  const SIZE = 130;
-  const R = 52;
-  const SW = 10;
+  const SIZE = 90;
+  const R = 36;
+  const SW = 7;
   const circ = 2 * Math.PI * R;
   const cx = SIZE / 2;
   const cy = SIZE / 2;
@@ -183,10 +183,10 @@ function BigScoreRing({ targetScore }: { targetScore: number }) {
       </svg>
       {/* Center label */}
       <div className="absolute flex flex-col items-center leading-none">
-        <span className="font-black tabular-nums" style={{ fontSize: 32, color, textShadow: `0 0 20px ${glow}`, transition: "color 0.15s" }}>
+        <span className="font-black tabular-nums" style={{ fontSize: 22, color, textShadow: `0 0 14px ${glow}`, transition: "color 0.15s" }}>
           {displayed}
         </span>
-        <span className="text-[10px] font-semibold text-white/30 mt-0.5">/ 100</span>
+        <span className="text-[9px] font-semibold text-white/30 mt-0.5">/ 100</span>
       </div>
     </div>
   );
@@ -219,40 +219,39 @@ function IpCheckCard({ data }: { data: IpCheckData }) {
       initial={{ opacity: 0, scale: 0.93, y: 14 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ type: "spring", stiffness: 320, damping: 28 }}
-      className="rounded-3xl overflow-hidden w-full"
+      className="rounded-2xl overflow-hidden"
       style={{
+        width: "100%",
+        maxWidth: 300,
         background: "linear-gradient(160deg, rgba(10,14,28,0.97) 0%, rgba(6,10,22,0.97) 100%)",
         border: `1px solid ${riskBorder}`,
-        boxShadow: `0 16px 48px rgba(0,0,0,0.6), 0 0 0 1px ${riskBorder}, inset 0 1px 0 rgba(255,255,255,0.06)`,
+        boxShadow: `0 12px 36px rgba(0,0,0,0.6), 0 0 0 1px ${riskBorder}, inset 0 1px 0 rgba(255,255,255,0.06)`,
         backdropFilter: "blur(24px)",
       }}>
 
       {/* ── Header ── */}
-      <div className="flex items-center justify-between px-5 pt-4 pb-3"
+      <div className="flex items-center justify-between px-4 pt-3 pb-2"
         style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-xl flex items-center justify-center"
-            style={{ background: "linear-gradient(135deg, rgba(16,185,129,0.3), rgba(13,148,136,0.2))", border: "1px solid rgba(16,185,129,0.3)" }}>
-            <WinWiLogo size={16} />
-          </div>
-          <span className="text-[13px] font-bold text-white/90">IP Risk Report</span>
-        </div>
-
         <div className="flex items-center gap-2">
-          {data.countryCode && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}
-              className="flex items-center gap-1.5">
-              <img src={FLAG(data.countryCode)} alt={data.country}
-                className="rounded" style={{ width: 18, height: 13, objectFit: "cover" }}
-                onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />
-              <span className="text-[10px] text-white/40 font-medium">{data.country} · {data.countryCode}</span>
-            </motion.div>
-          )}
+          <div className="w-6 h-6 rounded-lg flex items-center justify-center"
+            style={{ background: "linear-gradient(135deg, rgba(16,185,129,0.3), rgba(13,148,136,0.2))", border: "1px solid rgba(16,185,129,0.3)" }}>
+            <WinWiLogo size={13} />
+          </div>
+          <span className="text-[12px] font-bold text-white/90">IP Risk Report</span>
         </div>
+        {data.countryCode && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}
+            className="flex items-center gap-1">
+            <img src={FLAG(data.countryCode)} alt={data.country}
+              className="rounded" style={{ width: 15, height: 11, objectFit: "cover" }}
+              onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />
+            <span className="text-[9px] text-white/40 font-medium">{data.countryCode}</span>
+          </motion.div>
+        )}
       </div>
 
-      {/* ── Big ring + stats ── */}
-      <div className="flex items-center gap-5 px-5 py-5">
+      {/* ── Ring + stats ── */}
+      <div className="flex items-center gap-4 px-4 py-3">
         {/* Ring */}
         <motion.div
           initial={{ opacity: 0, scale: 0.5 }}
@@ -263,41 +262,39 @@ function IpCheckCard({ data }: { data: IpCheckData }) {
         </motion.div>
 
         {/* Stats */}
-        <div className="flex flex-col gap-4 flex-1">
-          <motion.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 }}>
-            <p className="text-[9px] text-white/30 uppercase tracking-widest font-bold mb-1">IP Address</p>
-            <p className="text-[15px] font-mono font-black text-white/90 tracking-wide">{data.maskedIp || data.ip}</p>
+        <div className="flex flex-col gap-3 flex-1">
+          <motion.div initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 }}>
+            <p className="text-[8px] text-white/30 uppercase tracking-widest font-bold mb-0.5">IP Address</p>
+            <p className="text-[13px] font-mono font-black text-white/90">{data.maskedIp || data.ip}</p>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.22 }}>
-            <p className="text-[9px] text-white/30 uppercase tracking-widest font-bold mb-1">VPN / Proxy</p>
+          <motion.div initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.22 }}>
+            <p className="text-[8px] text-white/30 uppercase tracking-widest font-bold mb-0.5">VPN / Proxy</p>
             <div className="flex items-center gap-1.5">
-              <div className="w-2 h-2 rounded-full" style={{ background: vpnOk ? "#34d399" : "#f87171", boxShadow: `0 0 6px ${vpnOk ? "#34d399" : "#f87171"}` }} />
-              <p className="text-[15px] font-black" style={{ color: vpnOk ? "#34d399" : "#f87171" }}>
-                {data.vpnStatus}
-              </p>
+              <div className="w-1.5 h-1.5 rounded-full" style={{ background: vpnOk ? "#34d399" : "#f87171", boxShadow: `0 0 5px ${vpnOk ? "#34d399" : "#f87171"}` }} />
+              <p className="text-[13px] font-black" style={{ color: vpnOk ? "#34d399" : "#f87171" }}>{data.vpnStatus}</p>
             </div>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.29 }}>
-            <p className="text-[9px] text-white/30 uppercase tracking-widest font-bold mb-1">Risk Level</p>
-            <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1"
+          <motion.div initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.29 }}>
+            <p className="text-[8px] text-white/30 uppercase tracking-widest font-bold mb-0.5">Risk Level</p>
+            <div className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5"
               style={{ background: riskBg, border: `1px solid ${riskBorder}` }}>
-              <div className="w-1.5 h-1.5 rounded-full" style={{ background: riskCol, boxShadow: `0 0 6px ${riskGlow}` }} />
-              <span className="text-[12px] font-black" style={{ color: riskCol }}>{riskLbl}</span>
+              <div className="w-1.5 h-1.5 rounded-full" style={{ background: riskCol, boxShadow: `0 0 5px ${riskGlow}` }} />
+              <span className="text-[11px] font-black" style={{ color: riskCol }}>{riskLbl}</span>
             </div>
           </motion.div>
         </div>
       </div>
 
       {/* ── Color legend ── */}
-      <div className="px-5 pb-4">
-        <div className="flex items-center gap-1 rounded-xl overflow-hidden" style={{ height: 6, background: "rgba(255,255,255,0.04)" }}>
-          <div style={{ flex: 25, background: "linear-gradient(90deg, #34d399, #86efac)", borderRadius: "8px 0 0 8px" }} />
+      <div className="px-4 pb-3">
+        <div className="flex rounded-lg overflow-hidden" style={{ height: 5 }}>
+          <div style={{ flex: 25, background: "linear-gradient(90deg, #34d399, #86efac)" }} />
           <div style={{ flex: 25, background: "linear-gradient(90deg, #fbbf24, #fcd34d)" }} />
-          <div style={{ flex: 50, background: "linear-gradient(90deg, #f87171, #fca5a5)", borderRadius: "0 8px 8px 0" }} />
+          <div style={{ flex: 50, background: "linear-gradient(90deg, #f87171, #fca5a5)" }} />
         </div>
-        <div className="flex justify-between mt-1.5">
+        <div className="flex justify-between mt-1">
           <span className="text-[8px] font-bold" style={{ color: "#34d399" }}>0 — Safe</span>
           <span className="text-[8px] font-bold" style={{ color: "#fbbf24" }}>25 — Caution</span>
           <span className="text-[8px] font-bold" style={{ color: "#f87171" }}>50+ — Risk</span>
