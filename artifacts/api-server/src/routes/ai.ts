@@ -368,7 +368,7 @@ ${contextBlock}`;
 
     if (model === "gemini") {
       const stream = await ai.models.generateContentStream({
-        model: "gemini-2.0-flash",
+        model: "gemini-2.5-flash",
         contents: [
           { role: "user", parts: [{ text: systemPrompt }] },
           { role: "model", parts: [{ text: "Understood. I'm WinWi AI, ready to give specific, contextual help for this user." }] },
