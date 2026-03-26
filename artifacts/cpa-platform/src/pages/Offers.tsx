@@ -791,7 +791,6 @@ function buildPartners(): OfferwallPartner[] {
       ),
       embedUrl: undefined,
       apiEndpoint: `${API_BASE}/offerwall/adtowall-url`,
-      openInNewTab: true,
       setupUrl: "https://adtowall.com",
       envKey: "ADTOWALL_API_KEY",
       statusKey: "adtowall" as const,
