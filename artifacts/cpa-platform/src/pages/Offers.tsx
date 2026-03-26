@@ -813,8 +813,8 @@ function buildPartners(): OfferwallPartner[] {
         </div>
       ),
       embedUrl: undefined,
-      feedEndpoint: `${API_BASE}/offerwall/pixylabs-offers`,
-      setupUrl: "https://skylup.swaarm-clients.com",
+      apiEndpoint: `${API_BASE}/offerwall/pixylabs-url`,
+      setupUrl: "https://offerwall.pixylabs.co",
       envKey: "PIXYLABS_APP_ID",
       statusKey: "pixylabs" as const,
     },

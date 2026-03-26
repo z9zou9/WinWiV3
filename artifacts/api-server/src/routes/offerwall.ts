@@ -371,6 +371,23 @@ router.get("/offerwall/playtime-url", (req: Request, res: Response) => {
   res.json({ url });
 });
 
+router.get("/offerwall/pixylabs-url", (req: Request, res: Response) => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  const appId = process.env.PIXYLABS_APP_ID;
+  if (!appId) {
+    res.status(503).json({ error: "Pixylabs not configured" });
+    return;
+  }
+
+  const userId = encodeURIComponent(req.user.id);
+  const url = `https://offerwall.pixylabs.co/266?uid=${userId}`;
+  res.json({ url });
+});
+
 router.get("/offerwall/flexwall-url", (req: Request, res: Response) => {
   if (!req.isAuthenticated()) {
     res.status(401).json({ error: "Unauthorized" });
