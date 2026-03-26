@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 56" fill="none" width="220" height="56">
+  <defs>
+    <linearGradient id="ww-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b" />
+      <stop offset="100%" stop-color="#0f172a" />
+    </linearGradient>
+    <linearGradient id="ww-gem" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#94a3b8" stop-opacity="0.8" />
+    </linearGradient>
+  </defs>
+
+  <!-- Icon background circle -->
+  <circle cx="28" cy="28" r="27" fill="url(#ww-bg)" />
+  <circle cx="28" cy="28" r="26.5" stroke="rgba(255,255,255,0.08)" stroke-width="1" fill="none" />
+
+  <!-- Diamond gem outline -->
+  <path
+    d="M28 12 L40 24 L28 44 L16 24 Z"
+    stroke="url(#ww-gem)"
+    stroke-width="1.8"
+    stroke-linejoin="round"
+    fill="rgba(255,255,255,0.06)"
+  />
+
+  <!-- Horizontal facet cut -->
+  <line x1="16" y1="24" x2="40" y2="24" stroke="rgba(255,255,255,0.35)" stroke-width="1.2" />
+
+  <!-- Top facet lines -->
+  <line x1="28" y1="12" x2="22" y2="24" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
+  <line x1="28" y1="12" x2="34" y2="24" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
+
+  <!-- Wordmark: "Win" in white -->
+  <text
+    x="64"
+    y="36"
+    font-family="'Segoe UI', system-ui, -apple-system, sans-serif"
+    font-size="26"
+    font-weight="700"
+    letter-spacing="-0.5"
+    fill="#ffffff"
+  >Win</text>
+
+  <!-- Wordmark: "Wi" in green -->
+  <text
+    x="119"
+    y="36"
+    font-family="'Segoe UI', system-ui, -apple-system, sans-serif"
+    font-size="26"
+    font-weight="700"
+    letter-spacing="-0.5"
+    fill="#22c55e"
+  >Wi</text>
+</svg>

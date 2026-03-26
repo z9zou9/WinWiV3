@@ -1,0 +1,193 @@
+I want you to build a **professional, production-ready CPA rewards website** similar in quality and concept to Freecash.com.
+
+Important:
+This must be a **WEB PLATFORM only**, not a mobile application.
+The final result should look like a **real startup-level website**, not a basic demo project.
+
+The platform should be optimized for CPA marketing and offerwalls.
+
+========================
+PROJECT OVERVIEW
+================
+
+Build a full CPA rewards platform where users complete offers (apps, games, surveys) and earn money. The system must include a full tracking infrastructure, advanced admin panel, fraud prevention system, and modern UI/UX.
+
+The design quality should be comparable to top reward platforms.
+
+========================
+FRONTEND (USER SIDE)
+====================
+
+Create a modern, high-end UI with:
+
+* Landing page (very attractive and professional)
+* Smooth animations
+* Modern hero section
+* Trust indicators
+* Statistics (users, payouts, offers completed)
+* Mobile responsive design
+* Fast loading pages
+
+User Features:
+
+* Sign up / Login system
+* Email verification
+* User dashboard
+* Balance system
+* Offerwall page
+* Offer categories
+* Activity history
+* Notifications system
+* Profile settings
+* Withdrawal page
+
+The user dashboard must look very premium and clean.
+
+========================
+CPA OFFER SYSTEM
+================
+
+Build a flexible offer system:
+
+* Offer listing system
+* Offer categories
+* Offer tracking
+* Click tracking
+* Conversion tracking
+* Offer status:
+
+  * clicked
+  * started
+  * completed
+  * pending
+  * rejected
+
+Include support for:
+
+* Offerwall APIs
+* Custom tracking links
+* Postback URL support
+
+========================
+TRACKING SYSTEM (VERY IMPORTANT)
+================================
+
+Create a real CPA tracking infrastructure:
+
+* Unique click ID
+* User tracking
+* Device tracking
+* Conversion validation
+* Postback handler
+* Reward calculation system
+* Duplicate conversion prevention
+* Event logging
+
+Tracking must be reliable and scalable.
+
+========================
+ANTI-FRAUD SYSTEM
+=================
+
+Implement a strong anti-fraud system:
+
+* IP monitoring
+* Device fingerprinting
+* Multi-account detection
+* Suspicious activity detection
+* VPN / Proxy detection
+* Risk score per user
+* Fraud alerts for admin
+
+========================
+ADMIN PANEL (ADVANCED)
+======================
+
+Create a powerful admin dashboard with:
+
+Admin Features:
+
+* View all users
+* Ban / warn users
+* View suspicious activity
+* Manage offers
+* Add / remove offerwalls
+* View conversions
+* Earnings analytics
+* Traffic analytics
+* Manage withdrawals
+* Approve / reject payouts
+* Fraud monitoring panel
+* System logs
+* Real-time statistics
+
+Admin panel must be clean, professional, and easy to manage.
+
+========================
+PAYMENT SYSTEM
+==============
+
+Users can withdraw via:
+
+* PayPal
+* Crypto (USDT TRC20 or BEP20)
+* Manual approval system for withdrawals
+
+Include:
+
+* Minimum withdrawal limit
+* Withdrawal queue
+* Admin approval system
+
+========================
+TECH STACK
+==========
+
+Use a scalable stack such as:
+
+Frontend:
+React / Next.js
+
+Backend:
+Node.js (Express) or PHP 8+
+
+Database:
+PostgreSQL or MySQL
+
+Other:
+Redis (for caching if possible)
+
+Structure the project like a real SaaS product.
+
+========================
+DESIGN QUALITY
+==============
+
+The design must be:
+
+* Modern
+* Premium
+* Smooth
+* Minimal but attractive
+* Professional color palette
+* Excellent UX
+* Clean dashboard layout
+
+Avoid:
+
+* Basic templates
+* Low quality UI
+* Simple student projects
+
+========================
+FINAL GOAL
+==========
+
+The result should look like a **real CPA platform startup** that advertisers and CPA networks would take seriously.
+
+Focus on:
+Quality
+Performance
+Security
+Professional design
+Real tracking system

@@ -1,0 +1,39 @@
+View user list: name, email, balance, last login.
+Edit user balance manually, block/unblock users.
+Filter users by country, activity, or balance.
+Export user data (CSV/Excel).
+Existing options: add points, block/unblock, filtering.
+Suggested enhancements: full activity log, user levels (Beginner/Pro), automatic alerts.
+CPA Offers Management
+Add/Edit/Delete offers: name, network, payout, target countries, type.
+Enable/disable offers temporarily; schedule activation by time.
+View offer statistics: clicks, conversions, earnings.
+Existing options: modify payout, target countries, enable/disable.
+Suggested enhancements: offer comparison, performance rating, add icons/images for offers.
+Earnings & Cashouts
+Set commission rate per offer.
+View cashout requests for approval/rejection with animated effect.
+Generate earnings reports: daily, weekly, monthly.
+Set minimum cashout limits.
+Existing options: commission rate, minimum cashout, animation toggle.
+Suggested enhancements: full cashout history, alerts for large requests, multiple payment options.
+Ads / Offerwall Management
+Add/remove Offerwall and Flexwall.
+Arrange ads (large squares side by side).
+Enable/disable any ad network.
+View network earnings and performance stats.
+Add referral/promo codes.
+Existing options: add/remove Offerwall, ad arrangement, enable/disable networks.
+Suggested enhancements: A/B testing for ads, country-based filtering, custom animations.
+Traffic & Analytics
+Dashboard: active users (DAU), points, earnings, conversions.
+Reports by country or network.
+Check link health (Postback / Callback URL).
+Existing options: filtering and statistics display.
+Suggested enhancements: alerts for traffic drops, advanced charts, quick performance indicators.
+Website & UI Management
+Edit texts, logo, and colors.
+Add/remove pages (Privacy Policy, Terms).
+Upload custom CSS/JS files.
+Existing options: texts, logos, colors, pages.
+Suggested enhancements: pre-made page templates, country-specific UI customization, control animations/effects.

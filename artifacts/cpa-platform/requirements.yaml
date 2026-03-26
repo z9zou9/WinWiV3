@@ -1,0 +1,19 @@
+packages:
+  "framer-motion": "Required for smooth entrance animations, page transitions, and interactive micro-animations."
+  "recharts": "Required for rendering revenue and user analytics charts in the admin dashboard."
+  "date-fns": "Required for human-readable date formatting across activity and admin tables."
+  "clsx": "Required for dynamic class name construction."
+  "tailwind-merge": "Required for merging Tailwind classes safely in UI components."
+
+images:
+  - path: "artifacts/cpa-platform/public/images/hero-bg.png"
+    description: "Dark, sleek, premium abstract background with subtle glowing emerald green and deep blue geometric accents, futuristic tech vibe, 8k resolution."
+    aspect_ratio: "16:9"
+  - path: "artifacts/cpa-platform/public/images/crypto-pattern.png"
+    description: "Subtle dark background pattern with floating coins and minimal financial graphs, very low opacity, premium."
+    aspect_ratio: "16:9"
+
+notes:
+  - App relies on @workspace/replit-auth-web for authentication state.
+  - Data fetching relies on the generated React Query hooks from @workspace/api-client-react.
+  - Using a dark-mode-first premium design approach.
