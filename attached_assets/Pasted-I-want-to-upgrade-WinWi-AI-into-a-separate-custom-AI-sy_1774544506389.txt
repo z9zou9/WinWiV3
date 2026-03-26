@@ -1,0 +1,226 @@
+I want to upgrade WinWi AI into a **separate custom AI system** made specifically for my website, not a generic chatbot.
+
+## Main goal
+
+I want WinWi AI to be:
+
+* a **separate intelligent assistant** for my platform
+* customized for my users, offers, and reward system
+* able to improve over time from user behavior and support patterns
+* powered by **Gemini + Llama 4**
+* smart, practical, and fast
+* simple in its replies, not boring, not too long, and not written like newspaper articles
+
+## Important
+
+I do NOT want generic chatbot behavior.
+
+I do NOT want long, dull, repetitive answers.
+
+I want responses to be:
+
+* short to medium length
+* clear
+* smart
+* useful
+* human-like
+* practical
+* specific to my platform
+
+The AI should not answer like an article or a formal essay.
+It should answer like a smart assistant that understands the user quickly and gives direct help.
+
+## I want a separate custom AI architecture
+
+Please redesign WinWi AI as a separate AI layer for my website with its own logic, memory, routing, and contextual understanding.
+
+It should not just send user text directly to one model and display the answer.
+
+Instead, I want a real AI system with:
+
+1. system prompt
+2. user context
+3. internal tools
+4. short-term memory
+5. learning/improvement logic
+6. model routing between Gemini and Llama 4
+7. response style control
+
+## Models
+
+I want WinWi AI to use both:
+
+* **Gemini**
+* **Llama 4**
+
+Use them like this:
+
+* **Gemini** for deeper reasoning, troubleshooting, and more complex answers
+* **Llama 4** for fast replies, quick suggestions, and fallback
+* Add an internal router that decides which model should answer
+* If one fails, the other can be used as fallback
+
+## Response style
+
+This is very important:
+
+I want WinWi AI replies to be:
+
+* simple
+* smart
+* short
+* not robotic
+* not generic
+* not too formal
+* not too long
+* not like blog posts or news articles
+
+Examples of the style I want:
+
+* direct answer first
+* then short explanation
+* then action steps if needed
+
+Bad style:
+
+* long paragraphs
+* repeated advice
+* generic filler text
+* overly formal support language
+
+Good style:
+
+* quick understanding
+* direct recommendation
+* practical help
+* short troubleshooting steps
+* platform-specific advice
+
+## Learning and improvement
+
+I want the AI system to improve over time from real user interactions.
+
+This does NOT mean unsafe self-training without control.
+
+It means I want a smart improvement system such as:
+
+* saving common user questions
+* tracking which answers were helpful
+* identifying common reward issues
+* identifying common offerwall problems
+* learning common patterns by country/device/offerwall
+* improving recommendations based on user behavior
+* adapting quick suggestions based on frequent support cases
+
+Please design this safely with admin control.
+
+## Website-specific intelligence
+
+The AI must use website context such as:
+
+* user country
+* device type
+* IP score / risk
+* available offerwalls
+* available offers
+* reward status
+* pending rewards
+* failed credit cases
+* postback status
+* user history if available
+* support rules
+* offer requirements
+
+This context should be injected into AI requests so answers are based on real platform data.
+
+## Memory
+
+I want short-term memory during the conversation so the AI remembers things like:
+
+* the user is on mobile
+* the user is from Algeria
+* the user has risky IP
+* the user wants fast earnings
+* the user had missing reward problem
+
+I also want a controlled long-term improvement system using stored support patterns and anonymized useful insights.
+
+## Internal tools / functions
+
+Please build backend helper tools or functions such as:
+
+* getUserCountry()
+* getUserDevice()
+* getIpScore()
+* getAvailableOfferwalls()
+* getBestOffersForUser()
+* getOfferRequirements()
+* checkRewardStatus()
+* checkPendingRewards()
+* checkPostbackStatus()
+* getRecentUserActivity()
+* getCommonTroubleshootingAdvice()
+
+The AI should use real platform tools, not just guess.
+
+## Recommendation engine
+
+I want recommendation logic based on:
+
+* country
+* device
+* IP quality
+* available offerwalls
+* offer type
+* user goals
+* reward history
+
+For example:
+
+* fastest earning
+* safest offers
+* best offers for my country
+* low-risk offers
+* best mobile offers
+* why reward did not credit
+
+## UI / UX behavior
+
+I want quick modes in the UI like:
+
+* Fastest earning
+* Best for my country
+* Safest offers
+* Check my IP quality
+* Why didn’t my reward credit?
+* Help me choose an offerwall
+
+The AI should feel alive and useful, not like a simple chat box.
+
+## Technical expectations
+
+Please build this as a maintainable architecture with:
+
+* backend AI service layer
+* model router
+* context builder
+* tool calling / helper functions
+* memory layer
+* analytics for answer quality
+* feedback tracking
+* response style control
+* safe fallback behavior
+
+## Final result I want
+
+I want WinWi AI to feel like a real smart assistant built only for my website.
+
+It should:
+
+* understand users better
+* improve over time
+* use Gemini + Llama 4
+* answer simply
+* avoid boring long replies
+* avoid generic chatbot behavior
+* give practical platform-specific help
