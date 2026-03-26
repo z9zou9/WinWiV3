@@ -399,44 +399,45 @@ router.get("/ai/ip-check", async (req: Request, res: Response) => {
 
   const ip = ((req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket?.remoteAddress || "").replace(/^::ffff:/, "");
 
+  const apiKey = process.env.SCAMALYTICS_API_KEY;
+  const userId = process.env.SCAMALYTICS_USER_ID;
+
+  if (!apiKey || !userId) {
+    res.json({ ip, error: "Scamalytics not configured" });
+    return;
+  }
+
   try {
-    const apiRes = await fetch(
-      `http://ip-api.com/json/${ip}?fields=status,country,countryCode,regionName,city,isp,org,proxy,hosting,mobile`,
-      { signal: AbortSignal.timeout(5000) }
-    );
+    const scamUrl = `https://api11.scamalytics.com/v3/${userId}/?key=${apiKey}&ip=${encodeURIComponent(ip)}`;
+    const apiRes = await fetch(scamUrl, { signal: AbortSignal.timeout(6000) });
 
     if (!apiRes.ok) { res.json({ ip, error: "lookup failed" }); return; }
 
     const data = await apiRes.json() as Record<string, unknown>;
-    const isProxy = data.proxy === true;
-    const isHosting = data.hosting === true;
-    const isMobile = data.mobile === true;
 
-    let riskScore: "low" | "medium" | "high";
-    let riskReason: string;
-    if (isProxy || isHosting) {
-      riskScore = "high";
-      riskReason = isProxy ? "VPN or proxy detected — disable it before completing offers" : "Datacenter/server IP — offerwalls may block your earnings";
-    } else if (data.status === "fail") {
-      riskScore = "medium";
-      riskReason = "Could not determine IP type — proceed with caution";
-    } else {
-      riskScore = "low";
-      riskReason = isMobile ? "Mobile IP — great for offer completion" : "Residential IP — perfect for completing offers";
-    }
+    const score = parseInt(String(data.score ?? "0"), 10);
+    const risk = (data.risk as string) ?? (score < 25 ? "low" : score < 75 ? "medium" : "high");
+    const isVpn      = data.is_vpn === "1" || data.is_vpn === true;
+    const isProxy    = data.is_proxy === "1" || data.is_proxy === true;
+    const isTor      = data.is_tor === "1" || data.is_tor === true;
+    const isDatacenter = data.is_datacenter === "1" || data.is_datacenter === true;
+
+    const vpnStatus = (isVpn || isProxy || isTor) ? "Detected" : "Clean";
+
+    const maskedIp = ip.split(".").map((o, i) => i >= 2 ? "x" : o).join(".");
 
     res.json({
-      ip,
-      country: data.country ?? "Unknown",
-      countryCode: data.countryCode ?? "",
-      region: data.regionName ?? "",
+      ip, maskedIp,
+      score,
+      risk: risk as "low" | "medium" | "high",
+      vpnStatus,
+      isVpn, isProxy, isTor, isDatacenter,
+      country: data.country_name ?? "Unknown",
+      countryCode: data.country_code ?? "",
       city: data.city ?? "",
-      isp: data.isp ?? "",
-      org: data.org ?? "",
-      isProxy, isHosting, isMobile, riskScore, riskReason,
     });
   } catch (err) {
-    logger.warn({ err }, "IP check failed");
+    logger.warn({ err }, "Scamalytics IP check failed");
     res.json({ ip, error: "lookup failed" });
   }
 });

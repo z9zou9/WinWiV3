@@ -1,14 +1,31 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Send, ShieldAlert, ShieldCheck, Shield, Wifi, Loader2, Sparkles, ChevronRight } from "lucide-react";
+import { X, Send, ShieldAlert, ShieldCheck, Shield, Loader2, Sparkles } from "lucide-react";
 import { WinWiLogo } from "./WinWiLogo";
 
 const API_BASE = `${import.meta.env.BASE_URL}api`.replace(/\/+/g, "/").replace(/^\//, "/");
+
+interface IpCheckData {
+  ip: string;
+  maskedIp: string;
+  score: number;
+  risk: "low" | "medium" | "high";
+  vpnStatus: "Clean" | "Detected";
+  isVpn: boolean;
+  isProxy: boolean;
+  isTor: boolean;
+  isDatacenter: boolean;
+  country: string;
+  countryCode: string;
+  city: string;
+  error?: string;
+}
 
 interface Message {
   role: "user" | "assistant";
   content: string;
   streaming?: boolean;
+  ipCheck?: IpCheckData;
 }
 
 interface UserContext {
@@ -35,7 +52,7 @@ const QUICK_ACTIONS = [
   { icon: "🛡️", label: "Safest offers", msg: "Which offers are the safest and most reliable to complete without issues or denials?" },
   { icon: "❓", label: "Reward didn't credit", msg: "My reward didn't credit after completing an offer. Help me troubleshoot why." },
   { icon: "🧭", label: "Choose an offerwall", msg: "Help me pick the best offerwall for my situation. Tell me which ones work best for me." },
-  { icon: "📡", label: "Check my IP status", msg: "Is my IP clean for completing offers? Tell me my risk level and any issues." },
+  { icon: "📡", label: "Check my IP status", msg: "__IP_CHECK__" },
 ];
 
 const FLAG = (code: string) => `https://flagcdn.com/32x24/${code.toLowerCase()}.png`;
@@ -79,9 +96,9 @@ function detectDevice(): { label: string; isMobile: boolean } {
 
 function RiskPill({ score }: { score: "low" | "medium" | "high" }) {
   const cfg = {
-    low: { color: "#34d399", bg: "rgba(52,211,153,0.12)", border: "rgba(52,211,153,0.25)", icon: ShieldCheck, label: "Clean IP" },
-    medium: { color: "#fbbf24", bg: "rgba(251,191,36,0.1)", border: "rgba(251,191,36,0.2)", icon: Shield, label: "Caution" },
-    high: { color: "#f87171", bg: "rgba(248,113,113,0.1)", border: "rgba(248,113,113,0.2)", icon: ShieldAlert, label: "VPN Risk" },
+    low: { color: "#34d399", bg: "rgba(52,211,153,0.12)", border: "rgba(52,211,153,0.25)", icon: ShieldCheck, label: "Low risk" },
+    medium: { color: "#fbbf24", bg: "rgba(251,191,36,0.1)", border: "rgba(251,191,36,0.2)", icon: Shield, label: "Medium risk" },
+    high: { color: "#f87171", bg: "rgba(248,113,113,0.1)", border: "rgba(248,113,113,0.2)", icon: ShieldAlert, label: "High risk" },
   }[score];
   const Icon = cfg.icon;
   return (
@@ -90,6 +107,176 @@ function RiskPill({ score }: { score: "low" | "medium" | "high" }) {
       <Icon className="w-3 h-3" />
       {cfg.label}
     </div>
+  );
+}
+
+// ── Animated score ring ───────────────────────────────────────────────────────
+function ScoreRing({ score, risk, animate: doAnimate }: { score: number; risk: "low" | "medium" | "high"; animate: boolean }) {
+  const r = 18;
+  const circ = 2 * Math.PI * r;
+  const color = { low: "#34d399", medium: "#fbbf24", high: "#f87171" }[risk];
+  const targetOffset = circ * (1 - score / 100);
+  const [offset, setOffset] = useState(circ);
+
+  useEffect(() => {
+    if (!doAnimate) return;
+    const t = setTimeout(() => setOffset(targetOffset), 80);
+    return () => clearTimeout(t);
+  }, [doAnimate, targetOffset]);
+
+  return (
+    <div className="relative flex items-center justify-center" style={{ width: 52, height: 52 }}>
+      <svg width="52" height="52" style={{ transform: "rotate(-90deg)" }}>
+        <circle cx="26" cy="26" r={r} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="4" />
+        <circle
+          cx="26" cy="26" r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeDasharray={`${circ} ${circ}`}
+          strokeDashoffset={offset}
+          style={{
+            transition: doAnimate ? "stroke-dashoffset 1.1s cubic-bezier(0.22,1,0.36,1)" : "none",
+            filter: `drop-shadow(0 0 4px ${color})`,
+          }}
+        />
+      </svg>
+      <span className="absolute text-[11px] font-black" style={{ color }}>{score}</span>
+    </div>
+  );
+}
+
+// ── IP Check card (shows inside chat) ────────────────────────────────────────
+function IpCheckCard({ data }: { data: IpCheckData }) {
+  const [animated, setAnimated] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setAnimated(true), 50);
+    return () => clearTimeout(t);
+  }, []);
+
+  if (data.error && !data.maskedIp) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: "spring", stiffness: 380, damping: 28 }}
+        className="rounded-2xl px-4 py-3 text-[12px] text-white/50"
+        style={GLASS.aiBubble}>
+        Could not look up IP: {data.error}
+      </motion.div>
+    );
+  }
+
+  const riskColor = { low: "#34d399", medium: "#fbbf24", high: "#f87171" }[data.risk];
+  const riskBg = { low: "rgba(52,211,153,0.12)", medium: "rgba(251,191,36,0.1)", high: "rgba(248,113,113,0.1)" }[data.risk];
+  const riskBorder = { low: "rgba(52,211,153,0.25)", medium: "rgba(251,191,36,0.2)", high: "rgba(248,113,113,0.2)" }[data.risk];
+  const vpnColor = data.vpnStatus === "Clean" ? "#34d399" : "#f87171";
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.93, y: 12 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      transition={{ type: "spring", stiffness: 340, damping: 26 }}
+      className="rounded-2xl overflow-hidden"
+      style={{
+        background: "rgba(8,12,24,0.9)",
+        border: `1px solid ${riskBorder}`,
+        boxShadow: `0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px ${riskBorder}`,
+        backdropFilter: "blur(20px)",
+        maxWidth: 290,
+      }}>
+
+      {/* Header row */}
+      <div className="flex items-center justify-between px-4 pt-3 pb-2"
+        style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+        <div className="flex items-center gap-2">
+          <div className="w-6 h-6 rounded-lg flex items-center justify-center"
+            style={{ background: "linear-gradient(135deg, rgba(16,185,129,0.25), rgba(13,148,136,0.15))", border: "1px solid rgba(16,185,129,0.25)" }}>
+            <WinWiLogo size={14} />
+          </div>
+          <span className="text-[11px] font-bold text-white/80">WinWi AI</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <motion.div
+            initial={{ scale: 0, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ delay: 0.15, type: "spring", stiffness: 450, damping: 22 }}
+            className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-black"
+            style={{ background: riskBg, border: `1px solid ${riskBorder}`, color: riskColor }}>
+            {{ low: "Low risk", medium: "Medium risk", high: "High risk" }[data.risk]}
+          </motion.div>
+          {data.countryCode && (
+            <motion.div
+              initial={{ opacity: 0, x: 6 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.2 }}
+              className="flex items-center gap-1">
+              <img src={FLAG(data.countryCode)} alt={data.country}
+                className="rounded" style={{ width: 16, height: 12, objectFit: "cover" }}
+                onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />
+              <span className="text-[9px] text-white/40 font-medium">{data.country} · {data.countryCode}</span>
+            </motion.div>
+          )}
+        </div>
+      </div>
+
+      {/* Stats row */}
+      <div className="flex items-center justify-between px-4 py-3 gap-3">
+        <div className="flex items-center gap-4 flex-1">
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}>
+            <p className="text-[8px] text-white/30 uppercase tracking-widest font-semibold mb-0.5">IP Address</p>
+            <p className="text-[12px] font-mono font-bold text-white/85">{data.maskedIp || data.ip}</p>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15 }}>
+            <p className="text-[8px] text-white/30 uppercase tracking-widest font-semibold mb-0.5">VPN</p>
+            <p className="text-[12px] font-bold" style={{ color: vpnColor }}>{data.vpnStatus}</p>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}>
+            <p className="text-[8px] text-white/30 uppercase tracking-widest font-semibold mb-0.5">Score</p>
+            <p className="text-[12px] font-bold text-white/85">{data.score}<span className="text-[9px] text-white/35">/100</span></p>
+          </motion.div>
+        </div>
+
+        {/* Animated ring */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.6 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.25, type: "spring", stiffness: 400, damping: 22 }}>
+          <ScoreRing score={data.score} risk={data.risk} animate={animated} />
+        </motion.div>
+      </div>
+
+      {/* Warning bar (only if risk detected) */}
+      {(data.isVpn || data.isProxy || data.isTor || data.isDatacenter) && (
+        <motion.div
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: "auto" }}
+          transition={{ delay: 0.35 }}
+          className="px-4 pb-3">
+          <div className="rounded-lg px-3 py-2 text-[10px] leading-relaxed"
+            style={{ background: "rgba(248,113,113,0.08)", border: "1px solid rgba(248,113,113,0.15)", color: "#fca5a5" }}>
+            ⚠️{" "}
+            {data.isTor ? "Tor exit node detected — offerwalls will block you." :
+             data.isVpn ? "VPN detected — disable it before completing offers." :
+             data.isProxy ? "Proxy detected — offerwalls may reject your completions." :
+             "Datacenter IP — offerwalls may flag your account."}
+          </div>
+        </motion.div>
+      )}
+    </motion.div>
   );
 }
 
@@ -105,7 +292,7 @@ function ContextCard({ ctx }: { ctx: UserContext | null }) {
   }
   if (ctx.error && !ctx.country) return null;
 
-  const { device } = detectDevice();
+  const { label: device } = detectDevice();
 
   return (
     <motion.div initial={{ opacity: 0, y: -4, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -166,6 +353,24 @@ function PressButton({ onClick, children, className, style, disabled }: {
 
 function MessageBubble({ msg }: { msg: Message }) {
   const isUser = msg.role === "user";
+
+  // IP check card message
+  if (msg.ipCheck) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: "spring", stiffness: 400, damping: 28 }}
+        className="flex gap-2 justify-start">
+        <div className="w-7 h-7 rounded-2xl flex-shrink-0 flex items-center justify-center mt-0.5"
+          style={{ background: "linear-gradient(135deg, #10b981, #0d9488)", boxShadow: "0 0 16px rgba(16,185,129,0.35)" }}>
+          <Sparkles className="w-3.5 h-3.5 text-white" />
+        </div>
+        <IpCheckCard data={msg.ipCheck} />
+      </motion.div>
+    );
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 10, scale: 0.96 }}
@@ -228,15 +433,7 @@ export function WinWiAI() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const sendMessage = useCallback(async (text: string) => {
-    if (!text.trim() || loading) return;
-
-    const userMsg: Message = { role: "user", content: text.trim() };
-    const newMessages = [...messages, userMsg];
-    setMessages(newMessages);
-    setInput("");
-    setLoading(true);
-
+  const streamAiMessage = useCallback(async (newMessages: Message[]) => {
     const assistantIdx = newMessages.length;
     setMessages(prev => [...prev, { role: "assistant", content: "", streaming: true }]);
 
@@ -252,7 +449,7 @@ export function WinWiAI() {
         credentials: "include",
         signal: abortRef.current.signal,
         body: JSON.stringify({
-          messages: newMessages,
+          messages: newMessages.filter(m => !m.ipCheck),
           device,
           isMobile: ctx?.isMobile ?? isMobile,
           country: ctx?.country,
@@ -324,7 +521,46 @@ export function WinWiAI() {
     } finally {
       setLoading(false);
     }
-  }, [messages, loading, ctx]);
+  }, [ctx]);
+
+  const sendMessage = useCallback(async (text: string) => {
+    if (!text.trim() || loading) return;
+    setInput("");
+    setLoading(true);
+
+    // ── Special: IP check flow ──────────────────────────────────────────────
+    if (text === "__IP_CHECK__") {
+      const userMsg: Message = { role: "user", content: "Check my IP status" };
+      const afterUser = [...messages, userMsg];
+      setMessages(afterUser);
+
+      let ipData: IpCheckData;
+      try {
+        const r = await fetch(`${API_BASE}/ai/ip-check`, { credentials: "include" });
+        ipData = await r.json() as IpCheckData;
+      } catch {
+        ipData = { ip: "", maskedIp: "", score: 0, risk: "low", vpnStatus: "Clean", isVpn: false, isProxy: false, isTor: false, isDatacenter: false, country: "Unknown", countryCode: "", city: "", error: "lookup failed" };
+      }
+
+      const cardMsg: Message = { role: "assistant", content: "", ipCheck: ipData };
+      const afterCard = [...afterUser, cardMsg];
+      setMessages(afterCard);
+
+      const aiUserMsg: Message = {
+        role: "user",
+        content: `My IP check result: score ${ipData.score}/100, risk ${ipData.risk}, VPN: ${ipData.vpnStatus}, country: ${ipData.country}. Explain what this means for completing offers on my platform and give me specific advice.`,
+      };
+      const withAiMsg = [...afterCard, aiUserMsg];
+      await streamAiMessage(withAiMsg);
+      return;
+    }
+
+    // ── Normal chat flow ────────────────────────────────────────────────────
+    const userMsg: Message = { role: "user", content: text.trim() };
+    const newMessages = [...messages, userMsg];
+    setMessages(newMessages);
+    await streamAiMessage(newMessages);
+  }, [messages, loading, ctx, streamAiMessage]);
 
   const handleKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
