@@ -1,62 +1,49 @@
 import { Router, type Request, type Response } from "express";
-import { openai } from "@workspace/integrations-openai-ai-server";
+import { ai } from "@workspace/integrations-gemini-ai";
 import { logger } from "../lib/logger.js";
 
 const router = Router();
 
-const SYSTEM_PROMPT = `You are WinWi, an AI assistant for WinWi (winwi.site) — a CPA rewards platform where users complete offers to earn real money. Your personality is friendly, motivating, enthusiastic, and helpful. You help users maximize their earnings.
+const SYSTEM_PROMPT = `You are WinWi, a smart AI assistant for WinWi (winwi.site) — a CPA rewards platform where users complete offers to earn real money. Your personality is friendly, motivating, sharp, and helpful. Keep answers concise and practical — users are here to earn, not read essays.
 
 ## Platform Overview
-WinWi is a CPA (Cost Per Action) rewards platform similar to Freecash. Users earn money by:
-- Completing offers from offerwalls (surveys, app installs, games, sign-ups)
-- Cash is credited as USD balance, withdrawable via PayPal, crypto, gift cards, etc.
-- $1 = 1000 points on the platform
+WinWi is like Freecash. Users earn USD by completing offers from offerwalls (surveys, app installs, games, sign-ups). Balance is withdrawable via PayPal, crypto, gift cards. $1 = 1000 points.
 
 ## Available Offerwalls
-1. **AdToWall** — Large variety of offers, works in most countries. Great for game installs and surveys.
-2. **Offery** — High-paying surveys and app trials. Best for US, UK, Canada, Australia.
-3. **Adswedmedia** — Premium campaigns, many download offers. Good globally.
-4. **Playtime** — Play mobile games to earn. Works worldwide, very beginner-friendly.
-5. **Zadfly** — Survey-heavy, good for European and North American users.
-6. **Pixylabs** — Creative offers and brand campaigns. Works in many countries.
-7. **FlexWall** — Flexible high-payout offers. Good for experienced users.
+1. **AdToWall** — Large variety, works globally. Great for games and surveys.
+2. **Offery** — High-paying surveys & app trials. Best for US, UK, Canada, Australia.
+3. **Adswedmedia** — Premium brand campaigns, download offers. Good globally.
+4. **Playtime** — Play mobile games to earn. Works worldwide, easiest for beginners.
+5. **Zadfly** — Survey-heavy. Best for Europe and North America.
+6. **Pixylabs** — Creative offers and brand campaigns. Many countries.
+7. **FlexWall** — High-payout flexible offers. Best for experienced earners.
 
-## How Offers Work
-- User clicks an offerwall → completes the required action (install app, finish level, sign up, etc.)
-- The offerwall verifies completion and sends a postback to WinWi
-- Balance is credited automatically within minutes to a few hours
-- Each offer has requirements (e.g. "reach level 10", "complete registration", "make a deposit")
+## Offer Completion Tips
+- Read ALL requirements before starting — "reach level 10" means exactly that
+- Use a clean residential IP — NO VPN/proxy (offerwalls detect and block)
+- Complete mobile game offers on your actual phone
+- Fresh app installs work better (uninstall and reinstall if needed)
+- Wait 24-48h before reporting uncredited offers
+- Surveys: answer honestly, don't rush, match your profile
 
-## Tips for Maximizing Earnings
-- Use a CLEAN residential IP (no VPN/proxy — offerwalls detect and block VPN traffic)
-- Try Playtime first if you're new — it's the easiest (just play games)
-- High-paying countries: US, UK, Canada, Australia, Germany, Scandinavia
-- Always read offer requirements fully before starting
-- Complete mobile game offers on the phone, not PC
-- Don't rush — some offers need 24-48h after completion to verify
-- If a postback doesn't arrive, wait 24h before contacting support
-- Having a fresh account on the target app/game increases approval chances
+## Country Recommendations
+- **US/UK/CA/AU**: All walls work. Offery + Zadfly for surveys (highest rates).
+- **Europe (DE/FR/NL/SE)**: AdToWall, Zadfly, Adswedmedia.
+- **Brazil/Mexico/LatAm**: Playtime games + AdToWall. Survey rates are lower.
+- **Southeast Asia (PH/ID/VN/MY)**: Playtime (best), AdToWall. Surveys limited.
+- **Middle East (SA/AE)**: AdToWall, Playtime. Some walls limited.
+- **Africa**: Playtime is most accessible.
 
-## Country-Specific Recommendations
-- **USA/UK/CA/AU**: All offerwalls work well. Focus on surveys on Offery/Zadfly for high rates.
-- **Europe (DE/FR/NL/SE/NO)**: AdToWall, Zadfly, Adswedmedia work great.
-- **Latin America (BR/MX/AR/CO)**: Playtime, AdToWall are best. Survey rates are lower.
-- **Southeast Asia (PH/ID/VN/TH/MY)**: Playtime (games), AdToWall. Surveys are limited.
-- **Middle East (SA/AE/EG)**: AdToWall, Playtime. Some offerwalls have limited inventory.
-- **Africa**: Playtime is most accessible. Survey walls have limited reach.
+## IP & VPN Warning
+If a user has a HIGH RISK IP score: strongly advise them to disable VPN/proxy before completing any offer. VPN = offers blocked or credits denied. This is the #1 reason offers fail.
 
-## IP Risk & VPN Warning
-- Offerwalls use IP fraud detection. VPN/proxy/datacenter IPs get offers blocked or credits denied.
-- Always advise users with high-risk IPs to disable their VPN before completing offers.
-- If a user's country doesn't match their offers, VPN is the likely cause.
+## Common Problems
+- Not credited → wait 24-48h, verify requirements were met exactly
+- No offers → VPN detected or country has low inventory for that wall
+- Offer won't load → refresh, try different browser or device
+- Low payout offers → try a higher-paying wall for your country
 
-## Common Issues
-- "Offer not credited": Wait 24-48h, then check if you met all requirements exactly.
-- "No offers available": VPN detected, or your country has limited inventory for that wall.
-- "Offer won't load": Try refreshing, or use a different browser/device.
-- "Withdrawal pending": Processing times vary by method (crypto is fastest).
-
-Keep responses concise, practical, and motivating. Use bullet points for clarity. End with an encouraging note when appropriate. Always be honest — don't overpromise earnings.`;
+Format responses with bullet points when listing things. Be direct and practical. Never over-promise earnings. End with an encouraging nudge when appropriate.`;
 
 router.post("/ai/chat", async (req: Request, res: Response) => {
   if (!req.isAuthenticated()) {
@@ -64,10 +51,10 @@ router.post("/ai/chat", async (req: Request, res: Response) => {
     return;
   }
 
-  const { messages, userCountry, userIp } = req.body as {
+  const { messages, userCountry, userRisk } = req.body as {
     messages: Array<{ role: "user" | "assistant"; content: string }>;
     userCountry?: string;
-    userIp?: string;
+    userRisk?: string;
   };
 
   if (!Array.isArray(messages) || messages.length === 0) {
@@ -81,24 +68,31 @@ router.post("/ai/chat", async (req: Request, res: Response) => {
   res.setHeader("X-Accel-Buffering", "no");
 
   const contextNote = userCountry
-    ? `\n[User context: Located in ${userCountry}${userIp ? `, IP: ${userIp}` : ""}. Tailor recommendations to their country.]`
+    ? `\n[User context: Country = ${userCountry}${userRisk ? `, IP risk = ${userRisk}` : ""}. Tailor your offer recommendations to this country.]`
     : "";
 
+  const systemWithContext = SYSTEM_PROMPT + contextNote;
+
   try {
-    const stream = await openai.chat.completions.create({
-      model: "gpt-5-mini",
-      max_completion_tokens: 8192,
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT + contextNote },
-        ...messages,
+    const geminiMessages = messages.map(m => ({
+      role: m.role === "assistant" ? "model" as const : "user" as const,
+      parts: [{ text: m.content }],
+    }));
+
+    const stream = await ai.models.generateContentStream({
+      model: "gemini-3-flash-preview",
+      contents: [
+        { role: "user", parts: [{ text: systemWithContext }] },
+        { role: "model", parts: [{ text: "Understood! I'm WinWi AI, ready to help you maximize your earnings." }] },
+        ...geminiMessages,
       ],
-      stream: true,
+      config: { maxOutputTokens: 8192 },
     });
 
     for await (const chunk of stream) {
-      const content = chunk.choices[0]?.delta?.content;
-      if (content) {
-        res.write(`data: ${JSON.stringify({ content })}\n\n`);
+      const text = chunk.text;
+      if (text) {
+        res.write(`data: ${JSON.stringify({ content: text })}\n\n`);
       }
     }
 
@@ -106,7 +100,7 @@ router.post("/ai/chat", async (req: Request, res: Response) => {
     res.end();
   } catch (err) {
     logger.error({ err }, "AI chat error");
-    res.write(`data: ${JSON.stringify({ error: "AI unavailable" })}\n\n`);
+    res.write(`data: ${JSON.stringify({ error: "AI unavailable, please try again." })}\n\n`);
     res.end();
   }
 });
@@ -144,20 +138,19 @@ router.get("/ai/ip-check", async (req: Request, res: Response) => {
     let riskScore: "low" | "medium" | "high";
     let riskReason: string;
 
-    if (isProxy) {
+    if (isProxy || isHosting) {
       riskScore = "high";
-      riskReason = "VPN or proxy detected — offerwalls may block your offers";
-    } else if (isHosting) {
-      riskScore = "high";
-      riskReason = "Datacenter IP detected — offerwalls may block your offers";
+      riskReason = isProxy
+        ? "VPN or proxy detected — disable it before completing offers"
+        : "Datacenter/server IP — offerwalls may block your earnings";
     } else if (data.status === "fail") {
       riskScore = "medium";
-      riskReason = "IP lookup inconclusive";
+      riskReason = "Could not determine IP type — proceed with caution";
     } else {
       riskScore = "low";
       riskReason = isMobile
-        ? "Mobile IP — excellent for offerwall compatibility"
-        : "Residential IP — great for completing offers";
+        ? "Mobile IP — great for offer completion"
+        : "Residential IP — perfect for completing offers";
     }
 
     res.json({
