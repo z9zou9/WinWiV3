@@ -52,11 +52,121 @@ router.get("/offerwall/adtowall-url", (req: Request, res: Response) => {
     return;
   }
 
+  // Return our server-side proxy URL — it serves AdToWall's page with Livewire
+  // error-reload behavior patched out (AdToWall's Livewire backend returns 500
+  // on its update endpoint, which normally triggers a full page reload to the
+  // error screen; the proxy suppresses that so users see the pre-rendered offers).
   const userId = encodeURIComponent(req.user.id);
-  const url = wallId.startsWith("http://") || wallId.startsWith("https://")
+  const baseUrl = process.env.PUBLIC_URL || "https://winwi.site";
+  res.json({ url: `${baseUrl}/api/offerwall/adtowall-proxy?uid=${userId}` });
+});
+
+// Proxy route — fetches AdToWall's wall page server-side, patches Livewire's
+// error handling so the 500 on /livewire/message/offerwall doesn't reload the
+// page, and serves it from our domain so cookies work correctly.
+router.get("/offerwall/adtowall-proxy", async (req: Request, res: Response) => {
+  if (!req.isAuthenticated()) {
+    res.status(401).send("<h1>Unauthorized</h1>");
+    return;
+  }
+
+  const wallId = process.env.ADTOWALL_WALL_ID;
+  if (!wallId) {
+    res.status(503).send("<h1>AdTowall not configured</h1>");
+    return;
+  }
+
+  const userId = (req.query.uid as string) || encodeURIComponent(req.user.id);
+  const wallUrl = wallId.startsWith("http://") || wallId.startsWith("https://")
     ? wallId.replace(/\/[^/]*$/, `/${userId}`)
     : `https://adtowall.com/${wallId}/${userId}`;
-  res.json({ url });
+
+  try {
+    const upstream = await fetch(wallUrl, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+      },
+    });
+
+    if (!upstream.ok && upstream.status !== 200) {
+      res.status(502).send(`<h1>Offerwall unavailable (upstream ${upstream.status})</h1>`);
+      return;
+    }
+
+    let html = await upstream.text();
+
+    // Rewrite absolute-root-relative and protocol-relative URLs so that assets,
+    // styles and scripts resolve correctly against adtowall.com.
+    html = html.replace(/<head>/i, '<head>\n<base href="https://adtowall.com/">');
+
+    // Patch injected before livewire.js — suppresses the automatic page-reload
+    // that Livewire v2 triggers when its /livewire/message/* AJAX call returns
+    // 500 or fails due to CORS (cross-origin when loaded via our proxy).
+    const livewirePatch = `
+<script>
+(function () {
+  "use strict";
+  // Intercept XHR so that any Livewire AJAX failure does NOT reload the page.
+  var _open = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function (method, url) {
+    if (typeof url === "string" && url.indexOf("livewire") !== -1) {
+      this.__isLivewire = true;
+    }
+    return _open.apply(this, arguments);
+  };
+
+  var _send = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.send = function (body) {
+    if (this.__isLivewire) {
+      var self = this;
+      // After the real request completes (or errors), fake a no-op 200 so
+      // Livewire's error handler never fires.
+      this.addEventListener("readystatechange", function () {
+        if (self.readyState === 4) {
+          try {
+            if (self.status === 0 || self.status >= 500) {
+              // Redefine status to 200 so Livewire thinks it succeeded.
+              Object.defineProperty(self, "status", { get: function () { return 200; }, configurable: true });
+              Object.defineProperty(self, "responseText", {
+                get: function () { return '{"effects":{"html":null,"dirty":[],"emits":[],"dispatches":[],"events":[],"path":null},"serverMemo":{}}'; },
+                configurable: true,
+              });
+            }
+          } catch (e) { /* ignore */ }
+        }
+      }, true);
+    }
+    return _send.apply(this, arguments);
+  };
+
+  // Also block location.reload() calls that happen within the first 8 seconds
+  // (Livewire's default error handler calls reload()).
+  var _startTime = Date.now();
+  var _origReload = window.location.reload.bind(window.location);
+  try {
+    window.location.reload = function () {
+      if (Date.now() - _startTime < 8000) {
+        console.warn("[WinWi] Suppressed automatic reload (Livewire error)");
+        return;
+      }
+      _origReload();
+    };
+  } catch (e) { /* some browsers protect location.reload */ }
+})();
+<\/script>`;
+
+    // Inject patch just before the first <script> tag so it runs before Livewire.
+    html = html.replace(/(<script[\s>])/i, livewirePatch + "\n$1");
+
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store");
+    res.send(html);
+  } catch (err) {
+    logger.error({ err }, "AdToWall proxy fetch failed");
+    res.status(502).send("<h1>Failed to load offerwall. Please try again.</h1>");
+  }
 });
 
 router.get("/offerwall/playtime-url", (req: Request, res: Response) => {
