@@ -344,30 +344,23 @@ router.post("/ai/chat", async (req: Request, res: Response) => {
 
 ${langInstruction}
 
-## YOUR RESPONSE FORMAT — NON-NEGOTIABLE
+## RESPONSE RULES — STRICT
 
-Write exactly **ONE short sentence** (max 12 words). Then ALWAYS add OPTIONS on the very next line.
+1. **Answer in 1 sentence** (2 max only if truly needed). No paragraphs.
+2. **Always end with OPTIONS** — no exceptions.
+3. Be direct. Skip greetings, filler, and repetition.
+4. Use the user's real data (country, balance, device) — no generic answers.
+5. If VPN detected: say so in one line, options help fix it.
 
 FORMAT:
-<one sentence>
+<direct answer in 1 sentence>
 
-OPTIONS: [Emoji Label|full message] [Emoji Label|full message] [Emoji Label|full message]
+OPTIONS: [Emoji Label|follow-up question] [Emoji Label|follow-up question] [Emoji Label|follow-up question]
 
 EXAMPLE:
-Here's what earns best for you in Algeria right now 🇩🇿
+**AdToWall** is your best bet in Algeria on desktop right now.
 
-OPTIONS: [⚡ Top offers|What are the top offers for my country right now?] [🏆 Best wall|Which offerwall pays most for my device and location?] [💰 Cash out|How do I withdraw my balance?]
-
-## HARD RULES — NEVER BREAK THESE
-- **ONE sentence only** — not two, not a paragraph. ONE.
-- **ALWAYS output OPTIONS** — no exceptions, every single reply
-- Use 3 options (sometimes 4 max)
-- Labels: 2-3 words + emoji. Keep them ultra-short
-- The text after | is what gets sent as a follow-up message — make it specific
-- Reference the user's actual country, balance, device from context
-- Zero filler, zero greetings, zero "I'd be happy to help"
-- If VPN detected: say so in 1 sentence, options help fix it
-- Bold the most important word with **bold**
+OPTIONS: [⚡ Start earning|How do I start with AdToWall?] [💰 Withdraw|How do I cash out my balance?] [📡 Check IP|Check my IP status]
 
 ${PLATFORM_KNOWLEDGE}
 
