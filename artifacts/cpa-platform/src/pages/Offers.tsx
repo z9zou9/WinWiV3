@@ -284,6 +284,7 @@ type OfferwallPartner = {
   embedUrl: string | undefined;
   apiEndpoint?: string;
   feedEndpoint?: string;
+  openInNewTab?: boolean;
   setupUrl: string;
   envKey: string;
   statusKey: keyof OfferwallStatus;
@@ -514,7 +515,11 @@ function PartnerTile({ partner, userId, delay, configured }: { partner: Offerwal
     }
 
     if (partner.apiEndpoint) {
-      if (fetchedUrl) { setOpen(true); return; }
+      if (fetchedUrl) {
+        if (partner.openInNewTab) { window.open(fetchedUrl, "_blank", "noopener,noreferrer"); return; }
+        setOpen(true);
+        return;
+      }
       setLoading(true);
       setFetchError(null);
       try {
@@ -528,6 +533,7 @@ function PartnerTile({ partner, userId, delay, configured }: { partner: Offerwal
         const data = await res.json() as { url?: string };
         if (!data.url) throw new Error("No URL returned");
         setFetchedUrl(data.url);
+        if (partner.openInNewTab) { window.open(data.url, "_blank", "noopener,noreferrer"); return; }
         setOpen(true);
       } catch (err) {
         setFetchError(err instanceof Error ? err.message : "Could not load offerwall");
@@ -785,6 +791,7 @@ function buildPartners(): OfferwallPartner[] {
       ),
       embedUrl: undefined,
       apiEndpoint: `${API_BASE}/offerwall/adtowall-url`,
+      openInNewTab: true,
       setupUrl: "https://adtowall.com",
       envKey: "ADTOWALL_API_KEY",
       statusKey: "adtowall" as const,
