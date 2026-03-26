@@ -796,27 +796,27 @@ function buildPartners(): OfferwallPartner[] {
       statusKey: "adtowall" as const,
     },
     {
-      id: "playtime",
-      name: "Playtime Ads",
-      tagline: "Play games & earn real rewards",
-      accentColor: "#9333ea",
-      glowColor: "rgba(147,51,234,0.35)",
-      badgeLabel: "New",
-      badgeBg: "linear-gradient(135deg, #7c3aed, #c026d3)",
+      id: "pixylabs",
+      name: "Pixylabs",
+      tagline: "Creative offers, real rewards",
+      accentColor: "#f97316",
+      glowColor: "rgba(249,115,22,0.30)",
+      badgeLabel: "Hot",
+      badgeBg: "linear-gradient(135deg, #c2410c, #f97316)",
       badgeText: "#fff",
-      offerCount: "200+",
-      avgPayout: "$3.80",
-      bgPattern: "linear-gradient(145deg, #3b1f6e 0%, #5b2d9e 50%, #3b1f6e 100%)",
+      offerCount: "245+",
+      avgPayout: "$4.20",
+      bgPattern: "linear-gradient(145deg, #1a0a00 0%, #2d1300 50%, #1a0a00 100%)",
       logoNode: (
-        <div className="w-full h-full flex items-center justify-center" style={{ background: "#4a2080" }}>
-          <img src={playtimeLogo} alt="Playtime Ads" className="w-full h-full object-contain p-2" />
+        <div className="w-full h-full flex items-center justify-center bg-white rounded-lg p-1">
+          <img src={`${BASE}pixylabs-logo.png`} alt="Pixylabs" className="w-full h-full object-contain" />
         </div>
       ),
       embedUrl: undefined,
-      apiEndpoint: `${API_BASE}/offerwall/playtime-url`,
-      setupUrl: "https://playtimeads.com",
-      envKey: "PLAYTIME_APP_ID",
-      statusKey: "playtime" as const,
+      feedEndpoint: `${API_BASE}/offerwall/pixylabs-offers`,
+      setupUrl: "https://skylup.swaarm-clients.com",
+      envKey: "PIXYLABS_APP_ID",
+      statusKey: "pixylabs" as const,
     },
     {
       id: "offery",
@@ -888,27 +888,27 @@ function buildPartners(): OfferwallPartner[] {
       statusKey: "adswedmedia" as const,
     },
     {
-      id: "pixylabs",
-      name: "Pixylabs",
-      tagline: "Creative offers, real rewards",
-      accentColor: "#f97316",
-      glowColor: "rgba(249,115,22,0.30)",
-      badgeLabel: "Hot",
-      badgeBg: "linear-gradient(135deg, #c2410c, #f97316)",
+      id: "playtime",
+      name: "Playtime Ads",
+      tagline: "Play games & earn real rewards",
+      accentColor: "#9333ea",
+      glowColor: "rgba(147,51,234,0.35)",
+      badgeLabel: "New",
+      badgeBg: "linear-gradient(135deg, #7c3aed, #c026d3)",
       badgeText: "#fff",
-      offerCount: "300+",
-      avgPayout: "$4.20",
-      bgPattern: "linear-gradient(145deg, #1a0a00 0%, #2d1300 50%, #1a0a00 100%)",
+      offerCount: "200+",
+      avgPayout: "$3.80",
+      bgPattern: "linear-gradient(145deg, #3b1f6e 0%, #5b2d9e 50%, #3b1f6e 100%)",
       logoNode: (
-        <div className="w-full h-full flex items-center justify-center bg-white rounded-lg p-1">
-          <img src={`${BASE}pixylabs-logo.png`} alt="Pixylabs" className="w-full h-full object-contain" />
+        <div className="w-full h-full flex items-center justify-center" style={{ background: "#4a2080" }}>
+          <img src={playtimeLogo} alt="Playtime Ads" className="w-full h-full object-contain p-2" />
         </div>
       ),
       embedUrl: undefined,
-      feedEndpoint: `${API_BASE}/offerwall/pixylabs-offers`,
-      setupUrl: "https://skylup.swaarm-clients.com",
-      envKey: "PIXYLABS_APP_ID",
-      statusKey: "pixylabs" as const,
+      apiEndpoint: `${API_BASE}/offerwall/playtime-url`,
+      setupUrl: "https://playtimeads.com",
+      envKey: "PLAYTIME_APP_ID",
+      statusKey: "playtime" as const,
     },
     {
       id: "flexwall",
