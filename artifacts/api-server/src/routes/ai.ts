@@ -82,6 +82,57 @@ function classifyQuery(msg: string): string {
   return "general";
 }
 
+// ─── Learned examples from user feedback ─────────────────────────────────────
+// Query type → keywords used to match similar questions in feedback table
+const QUERY_KEYWORDS: Record<string, string> = {
+  missing_reward: "credit",
+  ip_check: "vpn",
+  withdrawal: "withdraw",
+  offer_recommend: "offer",
+  safe_offers: "safe",
+  mobile_help: "mobile",
+  general: "earn",
+};
+
+async function fetchLearnedExamples(
+  queryType: string,
+  country: string,
+): Promise<Array<{ question: string; answer: string; country: string }>> {
+  try {
+    const kw = `%${QUERY_KEYWORDS[queryType] ?? "earn"}%`;
+
+    // Prefer same-country examples first, fall back to any country
+    const rows = await db
+      .select({
+        question: aiFeedbackTable.question,
+        answer: aiFeedbackTable.answer,
+        country: aiFeedbackTable.country,
+      })
+      .from(aiFeedbackTable)
+      .where(
+        and(
+          eq(aiFeedbackTable.feedback, "up"),
+          sql`${aiFeedbackTable.question} ILIKE ${kw}`,
+        )
+      )
+      .orderBy(
+        // Same country first, then most recent
+        sql`CASE WHEN ${aiFeedbackTable.country} = ${country} THEN 0 ELSE 1 END`,
+        desc(aiFeedbackTable.createdAt),
+      )
+      .limit(3);
+
+    return rows.map(r => ({
+      question: r.question.slice(0, 180),
+      // Trim answer to avoid bloating the context — strip OPTIONS block
+      answer: r.answer.replace(/\nOPTIONS:.*$/s, "").trim().slice(0, 220),
+      country: r.country ?? "",
+    }));
+  } catch {
+    return [];
+  }
+}
+
 // ─── Background pattern logger ────────────────────────────────────────────────
 async function logPattern(queryType: string, country: string, device: string): Promise<void> {
   try {
@@ -195,10 +246,26 @@ async function lookupIp(ip: string) {
 }
 
 // ─── Build system prompt ──────────────────────────────────────────────────────
-function buildSystemPrompt(langInstruction: string, contextBlock: string, model: "gemini" | "llama4"): string {
+function buildSystemPrompt(
+  langInstruction: string,
+  contextBlock: string,
+  model: "gemini" | "llama4",
+  learnedExamples: Array<{ question: string; answer: string; country: string }> = [],
+): string {
   const brevityNote = model === "llama4"
     ? "You are on the FAST path. Keep answer to 1 sentence max. Be immediate and direct."
     : "Complex question detected. Answer in 2–3 sentences max. Be precise and specific.";
+
+  // Inject top-rated real examples if available — this is how the AI learns from users
+  let learnedBlock = "";
+  if (learnedExamples.length > 0) {
+    learnedBlock = `\n## ✅ Answers users rated highly — mirror this tone, style, and precision:\n`;
+    for (const ex of learnedExamples) {
+      const loc = ex.country ? ` (${ex.country})` : "";
+      learnedBlock += `\nUser${loc}: "${ex.question}"\nWinWi AI: "${ex.answer}"\n`;
+    }
+    learnedBlock += `\nUse these as style and accuracy anchors. Match their directness and specificity.\n`;
+  }
 
   return `You are WinWi AI — the smart assistant inside WinWi (winwi.site).
 
@@ -223,7 +290,7 @@ OPTIONS: [Emoji Label|follow-up question] [Emoji Label|follow-up question] [Emoj
 OPTIONS: [⚡ Start now|How do I start earning with AdToWall today?] [💰 Withdraw|How do I withdraw my balance?] [📡 IP check|Check my IP status]
 
 ${PLATFORM_KNOWLEDGE}
-${contextBlock}`;
+${contextBlock}${learnedBlock}`;
 }
 
 // ─── /api/ai/context ──────────────────────────────────────────────────────────
@@ -271,9 +338,14 @@ router.post("/ai/chat", async (req: Request, res: Response) => {
   const rawIp = ((req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket?.remoteAddress || "").replace(/^::ffff:/, "");
 
   try {
-    const [userCtx, ipData] = await Promise.all([
+    // Classify the query early so we can fetch learned examples in parallel
+    const lastUserMsg = messages[messages.length - 1]?.content ?? "";
+    const qType = classifyQuery(lastUserMsg);
+
+    const [userCtx, ipData, learnedExamples] = await Promise.all([
       fetchUserContext(userId).catch(() => null),
       country ? Promise.resolve({ country, countryCode: countryCode ?? "", city: city ?? "", isp: isp ?? "", isProxy: isProxy ?? false, isHosting: isHosting ?? false, isMobile: isMobile ?? false, riskScore: riskScore ?? "low", riskReason: riskReason ?? "" }) : lookupIp(rawIp),
+      fetchLearnedExamples(qType, country ?? "").catch(() => [] as Array<{ question: string; answer: string; country: string }>),
     ]);
 
     const ip = ipData ?? { country: "Unknown", countryCode: "", city: "", isp: "", isProxy: false, isHosting: false, isMobile: false, riskScore: "low", riskReason: "" };
@@ -288,7 +360,6 @@ router.post("/ai/chat", async (req: Request, res: Response) => {
       pendingWithdrawals: userCtx?.pendingWithdrawals ?? [],
     });
 
-    const lastUserMsg = messages[messages.length - 1]?.content ?? "";
     const isArabic = /[\u0600-\u06FF]/.test(lastUserMsg);
     const langInstruction = isArabic
       ? "⚠️ LANGUAGE: User wrote in Arabic. Reply ENTIRELY in Arabic, natural and friendly."
@@ -297,10 +368,10 @@ router.post("/ai/chat", async (req: Request, res: Response) => {
     const selectedModel = routeModel(lastUserMsg);
 
     // Background: log pattern (fire and forget)
-    const qType = classifyQuery(lastUserMsg);
     logPattern(qType, ip.country, isMobile ? "mobile" : "desktop").catch(() => {});
 
-    const systemPrompt = buildSystemPrompt(langInstruction, contextBlock, selectedModel);
+    // Build prompt — inject learned examples if any exist (dynamic few-shot learning)
+    const systemPrompt = buildSystemPrompt(langInstruction, contextBlock, selectedModel, learnedExamples);
 
     // Signal which model is responding
     res.write(`data: ${JSON.stringify({ model: selectedModel })}\n\n`);
