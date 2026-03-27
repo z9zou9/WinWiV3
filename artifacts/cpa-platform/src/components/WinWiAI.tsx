@@ -1085,25 +1085,25 @@ export function WinWiAI() {
                     </PressButton>
                   </motion.div>
 
-                  {/* Return button — centered below input */}
+                  {/* Return button — always visible, centered below input */}
                   <div className="flex justify-center mt-2 mb-0.5">
                     <motion.button
-                      onClick={() => { playClick(); sendMessage(input); }}
-                      disabled={!input.trim() || loading}
-                      whileTap={{ scale: 0.93, y: 1 }}
-                      whileHover={{ scale: 1.04 }}
-                      className="flex items-center gap-1.5 px-5 py-1.5 rounded-xl text-[11px] font-semibold tracking-wide disabled:opacity-25 disabled:pointer-events-none transition-all"
+                      onClick={() => { if (input.trim() && !loading) { playClick(); sendMessage(input); } }}
+                      whileTap={input.trim() && !loading ? { scale: 0.93, y: 1 } : {}}
+                      whileHover={input.trim() && !loading ? { scale: 1.04 } : {}}
+                      className="flex items-center gap-1.5 px-6 py-2 rounded-2xl text-[12px] font-semibold tracking-wide transition-all"
                       style={{
                         background: input.trim() && !loading
-                          ? "linear-gradient(135deg, rgba(16,185,129,0.18), rgba(13,148,136,0.12))"
-                          : "rgba(255,255,255,0.04)",
+                          ? "linear-gradient(135deg, rgba(16,185,129,0.22), rgba(13,148,136,0.15))"
+                          : "rgba(255,255,255,0.05)",
                         border: input.trim() && !loading
-                          ? "1px solid rgba(16,185,129,0.35)"
-                          : "1px solid rgba(255,255,255,0.07)",
-                        color: input.trim() && !loading ? "#34d399" : "rgba(255,255,255,0.25)",
-                        boxShadow: input.trim() && !loading ? "0 0 12px rgba(16,185,129,0.12)" : "none",
+                          ? "1px solid rgba(16,185,129,0.4)"
+                          : "1px solid rgba(255,255,255,0.1)",
+                        color: input.trim() && !loading ? "#34d399" : "rgba(255,255,255,0.4)",
+                        boxShadow: input.trim() && !loading ? "0 0 16px rgba(16,185,129,0.15)" : "none",
+                        cursor: input.trim() && !loading ? "pointer" : "default",
                       }}>
-                      <CornerDownLeft className="w-3 h-3" />
+                      <CornerDownLeft className="w-3.5 h-3.5" />
                       Return
                     </motion.button>
                   </div>
