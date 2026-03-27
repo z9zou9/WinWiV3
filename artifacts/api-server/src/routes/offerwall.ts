@@ -5,6 +5,7 @@ import * as zlib from "zlib";
 import { db, userProfilesTable, notificationsTable, conversionsTable, platformSettingsTable, offerwallNetworksTable } from "@workspace/db";
 import { eq, sql } from "drizzle-orm";
 import { logger } from "../lib/logger";
+import { cfg } from "../lib/config.js";
 
 const BROWSER_HEADERS: Record<string, string> = {
   "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
@@ -123,14 +124,14 @@ function p(raw: Record<string, string>, key: string): string | undefined {
 
 router.get("/offerwall/status", (_req: Request, res: Response) => {
   res.json({
-    adswedmedia: !!process.env.ADSWEDMEDIA_API_KEY,
-    flexwall: !!process.env.FLEXWALL_API_KEY,
-    playtime: !!process.env.PLAYTIME_APP_ID,
-    adtowall: !!process.env.ADTOWALL_WALL_ID,
-    zadfly: !!process.env.ZADFLY_API_KEY,
-    offery: !!process.env.OFFERY_APP_ID,
-    pixylabs: !!process.env.PIXYLABS_APP_ID,
-    taskwall: !!process.env.TASKWALL_APP_ID,
+    adswedmedia: !!cfg("ADSWEDMEDIA_API_KEY"),
+    flexwall: !!cfg("FLEXWALL_API_KEY"),
+    playtime: !!cfg("PLAYTIME_APP_ID"),
+    adtowall: !!cfg("ADTOWALL_WALL_ID"),
+    zadfly: !!cfg("ZADFLY_API_KEY"),
+    offery: !!cfg("OFFERY_APP_ID"),
+    pixylabs: !!cfg("PIXYLABS_APP_ID"),
+    taskwall: !!cfg("TASKWALL_APP_ID"),
   });
 });
 
@@ -140,7 +141,7 @@ router.get("/offerwall/zadfly-url", (req: Request, res: Response) => {
     return;
   }
 
-  const apiKey = process.env.ZADFLY_API_KEY;
+  const apiKey = cfg("ZADFLY_API_KEY");
   if (!apiKey) {
     res.status(503).json({ error: "Zadfly not configured" });
     return;
@@ -158,7 +159,7 @@ router.get("/offerwall/adtowall-url", (req: Request, res: Response) => {
     return;
   }
 
-  const wallId = process.env.ADTOWALL_WALL_ID;
+  const wallId = cfg("ADTOWALL_WALL_ID");
   if (!wallId) {
     res.status(503).json({ error: "AdTowall not configured" });
     return;
@@ -179,7 +180,7 @@ router.get("/offerwall/adtowall-proxy", async (req: Request, res: Response) => {
     return;
   }
 
-  const wallId = process.env.ADTOWALL_WALL_ID;
+  const wallId = cfg("ADTOWALL_WALL_ID");
   if (!wallId) {
     res.status(503).send("<!DOCTYPE html><html><body><h2>AdToWall not configured.</h2></body></html>");
     return;
@@ -326,7 +327,7 @@ router.post("/offerwall/adtowall-livewire", async (req: Request, res: Response) 
     return;
   }
 
-  const wallId = process.env.ADTOWALL_WALL_ID;
+  const wallId = cfg("ADTOWALL_WALL_ID");
   if (!wallId) {
     res.status(503).json({ error: "Not configured" });
     return;
@@ -361,7 +362,7 @@ router.get("/offerwall/playtime-url", (req: Request, res: Response) => {
     return;
   }
 
-  const appId = process.env.PLAYTIME_APP_ID;
+  const appId = cfg("PLAYTIME_APP_ID");
   if (!appId) {
     res.status(503).json({ error: "Playtime Ads not configured" });
     return;
@@ -378,7 +379,7 @@ router.get("/offerwall/pixylabs-url", (req: Request, res: Response) => {
     return;
   }
 
-  const appId = process.env.PIXYLABS_APP_ID;
+  const appId = cfg("PIXYLABS_APP_ID");
   if (!appId) {
     res.status(503).json({ error: "Pixylabs not configured" });
     return;
@@ -395,7 +396,7 @@ router.get("/offerwall/flexwall-url", (req: Request, res: Response) => {
     return;
   }
 
-  const apiKey = process.env.FLEXWALL_API_KEY;
+  const apiKey = cfg("FLEXWALL_API_KEY");
   if (!apiKey) {
     res.status(503).json({ error: "FlexWall not configured" });
     return;
@@ -413,7 +414,7 @@ router.get("/offerwall/offery-url", (req: Request, res: Response) => {
     return;
   }
 
-  const appId = process.env.OFFERY_APP_ID;
+  const appId = cfg("OFFERY_APP_ID");
   if (!appId) {
     res.status(503).json({ error: "Offery not configured" });
     return;
@@ -437,7 +438,7 @@ router.get("/offerwall/pixylabs-offers", async (req: Request, res: Response) => 
     return;
   }
 
-  const apiKey = process.env.PIXYLABS_APP_ID;
+  const apiKey = cfg("PIXYLABS_APP_ID");
   if (!apiKey) {
     res.status(503).json({ error: "Pixylabs not configured" });
     return;
@@ -494,7 +495,7 @@ router.get("/offerwall/pixylabs-offers", async (req: Request, res: Response) => 
 });
 
 router.get("/postback/flexwall", async (req: Request, res: Response) => {
-  const apiKey = process.env.FLEXWALL_API_KEY;
+  const apiKey = cfg("FLEXWALL_API_KEY");
 
   const raw = req.query as Record<string, string>;
   const user_id = p(raw, "user_id");
@@ -589,8 +590,8 @@ router.get("/postback/flexwall", async (req: Request, res: Response) => {
 });
 
 router.get("/postback/playtime", async (req: Request, res: Response) => {
-  const appId = process.env.PLAYTIME_APP_ID;
-  const secretKey = process.env.PLAYTIME_SECRET_KEY;
+  const appId = cfg("PLAYTIME_APP_ID");
+  const secretKey = cfg("PLAYTIME_SECRET_KEY");
 
   const raw = req.query as Record<string, string>;
 
@@ -1181,7 +1182,7 @@ router.get("/offerwall/adswedmedia-url", (req: Request, res: Response) => {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
-  const publicKey = process.env.ADSWEDMEDIA_API_KEY;
+  const publicKey = cfg("ADSWEDMEDIA_API_KEY");
   if (!publicKey) {
     res.status(503).json({ error: "Adswedmedia not configured" });
     return;
@@ -1307,7 +1308,7 @@ router.get("/offerwall/taskwall-url", (req: Request, res: Response) => {
     return;
   }
 
-  const appId = process.env.TASKWALL_APP_ID;
+  const appId = cfg("TASKWALL_APP_ID");
   if (!appId) {
     res.status(503).json({ error: "Taskwall not configured" });
     return;

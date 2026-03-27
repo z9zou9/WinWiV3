@@ -118,28 +118,25 @@ React hook (`useAuth`) for Replit OIDC authentication flow.
 
 ---
 
-## Required Secrets (Re-add these when moving to a new Replit account)
+## Config / Secrets
 
-All secrets are set via Replit Secrets panel. These must be added before the app works.
+**All API keys and secrets are stored in the Neon database** (`platform_settings` table) — not in Replit environment variables. On first startup, the server auto-seeds any env vars it finds into the database, then reads exclusively from there. This makes the platform portable across environments.
 
-### Core
-| Secret | Value / Where to find it |
-|--------|--------------------------|
-| `NEON_DATABASE_URL` | Neon PostgreSQL connection string (from neon.tech dashboard) |
-| `SESSION_SECRET` | Any random 32+ character string |
+### Only required env var
+| Secret | Purpose |
+|--------|---------|
+| `NEON_DATABASE_URL` | Neon PostgreSQL connection string (needed to connect to DB where all other config is stored) |
 
-### Offerwall Networks
-| Secret | Value |
-|--------|-------|
-| `OFFERY_APP_ID` | `4e6utbylzewrse1bxjsiexnh7b89yq` |
-| `ADSWEDMEDIA_API_KEY` | `Sv4Kl7` (Public Key) |
-| `ADSWEDMEDIA_SECRET_KEY` | `Qq9Yt5Wx1Ho3Ho3` (Secret Key) |
-| `ADTOWALL_API_KEY` | The long alphanumeric API key from AdToWall dashboard (e.g. `TmSH7RRRHCE2rRrhqhbAQ`) — used for HMAC postback verification |
-| `ADTOWALL_WALL_ID` | The short numeric Wall ID from AdToWall dashboard (e.g. `7743`) — used to build the offerwall URL: `adtowall.com/{WALL_ID}/{USER_ID}` ⚠️ Do NOT put the API key here |
-| `ZADFLY_API_KEY` | `1YMzBIfBbG1DmLCmCMJx` |
-| `PIXYLABS_APP_ID` | `e8471bb8-b345-405b-943a-a7cdc25a1d28` |
-| `PLAYTIME_APP_ID` | From Playtime Ads dashboard |
-| `PLAYTIME_SECRET_KEY` | `CWJD2E3DF6O9T0K1QK730J5BWDHIOO` |
+### Config stored in Neon (`platform_settings` table)
+The following keys are loaded at startup via `loadConfig()` → `cfg("KEY_NAME")`:
+- `GROQ_API_KEY` — Groq inference for AI chat (Llama 3.3 70B)
+- `SCAMALYTICS_API_KEY`, `SCAMALYTICS_USER_ID` — IP risk scoring
+- `OFFERY_APP_ID`, `ADSWEDMEDIA_API_KEY`, `ADSWEDMEDIA_SECRET_KEY`, `ADTOWALL_API_KEY`, `ADTOWALL_WALL_ID`, `ZADFLY_API_KEY`, `ZADFLY_SECRET_KEY`, `PIXYLABS_APP_ID`, `PLAYTIME_APP_ID`, `PLAYTIME_SECRET_KEY`, `FLEXWALL_API_KEY`, `TASKWALL_APP_ID` — Offerwall network credentials
+- `POSTBACK_SECRET`, `LLAMA_API_KEY` — Other platform secrets
+
+### Admin config management
+- `GET /api/admin/config` — View all config keys (values masked)
+- `PUT /api/admin/config` `{ key, value }` — Update a config key at runtime (no restart needed)
 
 ### Postback URLs (configure in each network's dashboard)
 | Network | Postback URL |

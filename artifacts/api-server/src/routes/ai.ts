@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { ai } from "@workspace/integrations-gemini-ai";
 import OpenAI from "openai";
 import { logger } from "../lib/logger.js";
+import { cfg, onConfigChange } from "../lib/config.js";
 import { db } from "@workspace/db";
 import {
   userProfilesTable,
@@ -16,10 +17,23 @@ import { eq, desc, and, gte, sql, count as countFn } from "drizzle-orm";
 
 const router = Router();
 
-// ─── Groq client (api.groq.com — OpenAI-compatible, fast Llama 4 inference) ───
-const groqClient = new OpenAI({
-  baseURL: "https://api.groq.com/openai/v1",
-  apiKey: process.env.GROQ_API_KEY ?? "",
+// ─── Groq client (lazy init — rebuilt if GROQ_API_KEY changes at runtime) ───
+let _groqClient: OpenAI | null = null;
+function getGroqClient(): OpenAI {
+  if (!_groqClient) {
+    _groqClient = new OpenAI({
+      baseURL: "https://api.groq.com/openai/v1",
+      apiKey: cfg("GROQ_API_KEY"),
+    });
+  }
+  return _groqClient;
+}
+
+onConfigChange((key) => {
+  if (key === "GROQ_API_KEY") {
+    _groqClient = null;
+    logger.info("Groq client will be rebuilt with new API key on next request");
+  }
 });
 
 // ─── Models ───────────────────────────────────────────────────────────────────
@@ -579,7 +593,7 @@ router.post("/ai/chat", async (req: Request, res: Response) => {
           ...messages.map(m => ({ role: m.role as "user" | "assistant", content: m.content })),
         ];
 
-        const stream = await groqClient.chat.completions.create({
+        const stream = await getGroqClient().chat.completions.create({
           model: LLAMA_MODEL,
           max_tokens: 400,
           messages: chatMessages,
@@ -707,8 +721,8 @@ router.get("/ai/ip-check", async (req: Request, res: Response) => {
   } catch { /* silent — ip-api.com is optional */ }
 
   // ── Step 2: Scamalytics (risk score — optional, graceful degradation) ──
-  const scamKey = process.env.SCAMALYTICS_API_KEY;
-  const scamUser = process.env.SCAMALYTICS_USER_ID ?? "69c532557c332";
+  const scamKey = cfg("SCAMALYTICS_API_KEY");
+  const scamUser = cfg("SCAMALYTICS_USER_ID") || "69c532557c332";
 
   let score = 0, isVpn = false, isTor = false, isDatacenter = false;
   let scamSuccess = false;

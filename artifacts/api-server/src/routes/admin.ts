@@ -1,6 +1,7 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import type { AuthUser } from "@workspace/api-zod";
 import { logger } from "../lib/logger";
+import { getAllConfig, setCfg, getConfigKeys } from "../lib/config.js";
 import {
   db,
   usersTable,
@@ -891,5 +892,27 @@ function formatOffer(offer: typeof offersTable.$inferSelect) {
     createdAt: offer.createdAt,
   };
 }
+
+router.get("/admin/config", async (req: Request, res: Response) => {
+  if (!(await requireAdmin(req, res))) return;
+  res.json(getAllConfig());
+});
+
+router.put("/admin/config", async (req: Request, res: Response) => {
+  if (!(await requireAdmin(req, res))) return;
+  const { key, value } = req.body as { key: string; value: string };
+  if (!key || typeof value !== "string") {
+    res.status(400).json({ error: "key and value required" });
+    return;
+  }
+  try {
+    await setCfg(key, value);
+    logger.info({ key }, "Admin updated config key");
+    res.json({ success: true });
+  } catch (err) {
+    logger.error({ err, key }, "Failed to update config");
+    res.status(500).json({ error: "Failed to update" });
+  }
+});
 
 export default router;
