@@ -301,9 +301,10 @@ export default function Withdrawals() {
                 {method === "visa_gift_card" ? (
                   <motion.div
                     key="visa-presets"
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
+                    initial={{ opacity: 0, y: 10, scale: 0.98, filter: "blur(4px)" }}
+                    animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+                    exit={{ opacity: 0, y: -10, scale: 0.98, filter: "blur(4px)" }}
+                    transition={{ type: "spring", stiffness: 380, damping: 28 }}
                     className="space-y-3"
                   >
                     <label className="text-sm font-semibold text-foreground">Select Amount</label>
@@ -328,10 +329,11 @@ export default function Withdrawals() {
                   </motion.div>
                 ) : (
                   <motion.div
-                    key="free-amount"
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
+                    key={`amount-${method}`}
+                    initial={{ opacity: 0, y: 10, scale: 0.98, filter: "blur(4px)" }}
+                    animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+                    exit={{ opacity: 0, y: -10, scale: 0.98, filter: "blur(4px)" }}
+                    transition={{ type: "spring", stiffness: 380, damping: 28 }}
                     className="space-y-3"
                   >
                     <label className="text-sm font-semibold text-foreground">
@@ -364,20 +366,29 @@ export default function Withdrawals() {
                 )}
               </AnimatePresence>
 
-              {/* Address field */}
-              <div className="space-y-3">
-                <label className="text-sm font-semibold text-foreground">
-                  {currentMethod.label}
-                </label>
-                <input
-                  type={method === "paypal" || method === "visa_gift_card" ? "email" : "text"}
-                  value={address}
-                  onChange={e => setAddress(e.target.value)}
-                  className="w-full bg-background border-2 border-border rounded-xl py-3 px-4 text-foreground focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all"
-                  placeholder={currentMethod.placeholder}
-                  required
-                />
-              </div>
+              {/* Address field — animates on method switch */}
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`address-${method}`}
+                  initial={{ opacity: 0, y: 10, scale: 0.98, filter: "blur(4px)" }}
+                  animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+                  exit={{ opacity: 0, y: -10, scale: 0.98, filter: "blur(4px)" }}
+                  transition={{ type: "spring", stiffness: 380, damping: 28, delay: 0.04 }}
+                  className="space-y-3"
+                >
+                  <label className="text-sm font-semibold text-foreground">
+                    {currentMethod.label}
+                  </label>
+                  <input
+                    type={method === "paypal" || method === "visa_gift_card" ? "email" : "text"}
+                    value={address}
+                    onChange={e => setAddress(e.target.value)}
+                    className="w-full bg-background border-2 border-border rounded-xl py-3 px-4 text-foreground focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all"
+                    placeholder={currentMethod.placeholder}
+                    required
+                  />
+                </motion.div>
+              </AnimatePresence>
 
               <motion.button
                 type="submit"
