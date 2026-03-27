@@ -257,7 +257,7 @@ export function Sidebar() {
             </p>
             <ul className="space-y-0.5">
               {PERSONAL_ITEMS.map(item => (
-                <li key={item.href}>
+                <li key={item.href} data-onboarding={item.href === "/profile" ? "profile" : undefined}>
                   <ThemedLink item={item} location={location} />
                 </li>
               ))}

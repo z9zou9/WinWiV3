@@ -1,258 +1,418 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Flame, Wallet, ChevronRight, X, Sparkles, Gift, TrendingUp, DollarSign } from "lucide-react";
-import { useLocation } from "wouter";
+import { ChevronRight, X, Gift, CreditCard, User } from "lucide-react";
 import { WinWiLogo } from "./WinWiLogo";
 
-// ── Fire particle ────────────────────────────────────────────────────────────
-function FireParticle({ x, delay, color }: { x: number; delay: number; color: string }) {
+// ─── Types ────────────────────────────────────────────────────────────────────
+type AiPhase = "idle" | "center" | "travel" | "impact" | "text";
+
+// ─── Section data ─────────────────────────────────────────────────────────────
+const SECTIONS = [
+  {
+    id: "earn",
+    Icon: Gift,
+    color: "#f97316",
+    glow: "rgba(249,115,22,0.55)",
+    glowDim: "rgba(249,115,22,0.18)",
+    title: "Earn Rewards",
+    badge: "🔥",
+    desc: "Complete offers, surveys, and tasks from our premium offerwall partners. Real cash credited instantly to your balance.",
+  },
+  {
+    id: "cashout",
+    Icon: CreditCard,
+    color: "#10b981",
+    glow: "rgba(16,185,129,0.55)",
+    glowDim: "rgba(16,185,129,0.18)",
+    title: "Cashout",
+    badge: "💸",
+    desc: "Withdraw to PayPal, Crypto wallets, or Gift Cards. Fast, secure, starting from just $5.",
+  },
+  {
+    id: "profile",
+    Icon: User,
+    color: "#3b82f6",
+    glow: "rgba(59,130,246,0.55)",
+    glowDim: "rgba(59,130,246,0.18)",
+    title: "Your Profile",
+    badge: "👤",
+    desc: "Track achievements, manage settings, and personalize your WinWi experience.",
+  },
+] as const;
+
+// ─── Magical sound ────────────────────────────────────────────────────────────
+function playMagicalReveal() {
+  try {
+    const ac = new AudioContext();
+    const master = ac.createGain();
+    master.gain.value = 0.55;
+    master.connect(ac.destination);
+
+    const notes  = [523.25, 659.25, 783.99, 1046.5];
+    const delays = [0, 0.22, 0.44, 0.72];
+    const durs   = [0.65, 0.65, 0.65, 1.6];
+
+    notes.forEach((freq, i) => {
+      const osc = ac.createOscillator();
+      const env = ac.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      osc.connect(env); env.connect(master);
+      const t = ac.currentTime + delays[i];
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(0.14, t + 0.05);
+      env.gain.setValueAtTime(0.14, t + durs[i] - 0.18);
+      env.gain.linearRampToValueAtTime(0, t + durs[i]);
+      osc.start(t); osc.stop(t + durs[i] + 0.05);
+
+      const osc2 = ac.createOscillator();
+      const env2 = ac.createGain();
+      osc2.type = "sine";
+      osc2.frequency.value = freq * 2.01;
+      osc2.connect(env2); env2.connect(master);
+      env2.gain.setValueAtTime(0, t);
+      env2.gain.linearRampToValueAtTime(0.035, t + 0.04);
+      env2.gain.linearRampToValueAtTime(0, t + durs[i] * 0.55);
+      osc2.start(t); osc2.stop(t + durs[i] * 0.6);
+    });
+
+    const buf = ac.createBuffer(1, ac.sampleRate * 1.8, ac.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.012;
+    const noise = ac.createBufferSource();
+    const flt   = ac.createBiquadFilter();
+    const nEnv  = ac.createGain();
+    noise.buffer = buf;
+    flt.type = "bandpass"; flt.frequency.value = 4500; flt.Q.value = 0.6;
+    noise.connect(flt); flt.connect(nEnv); nEnv.connect(master);
+    nEnv.gain.setValueAtTime(0, ac.currentTime);
+    nEnv.gain.linearRampToValueAtTime(0.4, ac.currentTime + 0.06);
+    nEnv.gain.linearRampToValueAtTime(0, ac.currentTime + 1.4);
+    noise.start(ac.currentTime); noise.stop(ac.currentTime + 1.8);
+    setTimeout(() => ac.close(), 4500);
+  } catch { /* ignore */ }
+}
+
+function playImpactSound() {
+  try {
+    const ac = new AudioContext();
+    const gain = ac.createGain();
+    gain.connect(ac.destination);
+    const osc = ac.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(220, ac.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(880, ac.currentTime + 0.07);
+    osc.frequency.exponentialRampToValueAtTime(110, ac.currentTime + 0.38);
+    osc.connect(gain);
+    gain.gain.setValueAtTime(0.2, ac.currentTime);
+    gain.gain.linearRampToValueAtTime(0, ac.currentTime + 0.42);
+    osc.start(ac.currentTime); osc.stop(ac.currentTime + 0.45);
+    setTimeout(() => ac.close(), 600);
+  } catch { /* ignore */ }
+}
+
+// ─── Particle components ──────────────────────────────────────────────────────
+function FloatParticle({ angle, distance, delay, color, size }: {
+  angle: number; distance: number; delay: number; color: string; size: number;
+}) {
+  const rad = (angle * Math.PI) / 180;
   return (
     <motion.div
       className="absolute rounded-full pointer-events-none"
-      style={{ left: x, bottom: 0, width: 6, height: 6, background: color, filter: "blur(1.5px)" }}
-      initial={{ opacity: 0, y: 0, scale: 0.5 }}
-      animate={{
-        opacity: [0, 1, 1, 0],
-        y: [-4, -28 - Math.random() * 16],
-        x: [0, (Math.random() - 0.5) * 20],
-        scale: [0.5, 1, 0.6, 0],
+      style={{
+        left: "50%", top: "50%",
+        width: size, height: size,
+        marginLeft: -size / 2, marginTop: -size / 2,
+        background: color,
+        filter: `blur(${Math.max(1, size / 3)}px)`,
+        boxShadow: `0 0 ${size * 2}px ${color}`,
       }}
-      transition={{ duration: 0.9 + Math.random() * 0.4, delay, repeat: Infinity, repeatDelay: Math.random() * 0.3 }}
+      initial={{ x: 0, y: 0, opacity: 0, scale: 0 }}
+      animate={{
+        x: [0, Math.cos(rad) * distance * 0.35, Math.cos(rad) * distance],
+        y: [0, Math.sin(rad) * distance * 0.35 - 12, Math.sin(rad) * distance],
+        opacity: [0, 0.9, 0.85, 0],
+        scale: [0, 1.1, 0.75, 0],
+      }}
+      transition={{
+        duration: 2.0 + Math.random() * 0.8,
+        delay,
+        repeat: Infinity,
+        repeatDelay: 0.2 + Math.random() * 1.2,
+        ease: "easeOut",
+      }}
     />
   );
 }
 
-function FireEffect({ show }: { show: boolean }) {
-  const colors = ["#ff4500", "#ff6a00", "#ffb347", "#ff8c00", "#ffd700"];
-  const particles = Array.from({ length: 14 }, (_, i) => ({
-    x: 4 + Math.random() * 80,
-    delay: i * 0.07,
-    color: colors[Math.floor(Math.random() * colors.length)],
-  }));
-  return (
-    <AnimatePresence>
-      {show && (
-        <motion.div
-          className="absolute inset-0 overflow-visible pointer-events-none"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-        >
-          {particles.map((p, i) => (
-            <FireParticle key={i} x={p.x} delay={p.delay} color={p.color} />
-          ))}
-        </motion.div>
-      )}
-    </AnimatePresence>
+function OrbitalDot({ radius, period, size, color, startAngle }: {
+  radius: number; period: number; size: number; color: string; startAngle: number;
+}) {
+  const steps = 37;
+  const xs = Array.from({ length: steps }, (_, i) =>
+    Math.cos(((startAngle + i * 10) * Math.PI) / 180) * radius
   );
-}
-
-// ── Confetti sparkle ─────────────────────────────────────────────────────────
-function Confetti() {
-  const items = Array.from({ length: 28 }, (_, i) => ({
-    x: Math.random() * 100,
-    delay: Math.random() * 0.8,
-    color: ["#22c55e", "#a855f7", "#f59e0b", "#60a5fa", "#f87171", "#34d399"][i % 6],
-    size: 4 + Math.random() * 6,
-    dur: 1.8 + Math.random() * 1.2,
-  }));
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      {items.map((c, i) => (
-        <motion.div
-          key={i}
-          className="absolute rounded-sm"
-          style={{ left: `${c.x}%`, top: -10, width: c.size, height: c.size, background: c.color }}
-          initial={{ y: 0, opacity: 0, rotate: 0, scale: 0 }}
-          animate={{ y: "100vh", opacity: [0, 1, 1, 0], rotate: 360 * 3, scale: [0, 1, 1, 0.5] }}
-          transition={{ duration: c.dur, delay: c.delay, ease: "easeIn" }}
-        />
-      ))}
-    </div>
+  const ys = Array.from({ length: steps }, (_, i) =>
+    Math.sin(((startAngle + i * 10) * Math.PI) / 180) * radius
   );
-}
-
-// ── Progress dots ─────────────────────────────────────────────────────────────
-function ProgressDots({ step, total }: { step: number; total: number }) {
-  return (
-    <div className="flex items-center gap-2">
-      {Array.from({ length: total }, (_, i) => (
-        <motion.div
-          key={i}
-          className="rounded-full"
-          animate={{
-            width: i === step ? 24 : 8,
-            background: i === step ? "#22c55e" : "rgba(255,255,255,0.20)",
-          }}
-          style={{ height: 8 }}
-          transition={{ duration: 0.35, ease: "easeOut" }}
-        />
-      ))}
-    </div>
-  );
-}
-
-// ── Coin / money particle ─────────────────────────────────────────────────────
-function CoinParticle({ x, delay }: { x: number; delay: number }) {
-  const symbols = ["$", "💵", "$"];
-  const sym = symbols[Math.floor(Math.random() * symbols.length)];
   return (
     <motion.div
-      className="absolute text-[11px] font-black pointer-events-none select-none"
-      style={{ left: x, bottom: 0, color: "#22c55e", textShadow: "0 0 8px rgba(34,197,94,0.9)", lineHeight: 1 }}
-      initial={{ opacity: 0, y: 0, scale: 0.5 }}
-      animate={{
-        opacity: [0, 1, 1, 0],
-        y: [-4, -36 - Math.random() * 18],
-        x: [0, (Math.random() - 0.5) * 24],
-        scale: [0.5, 1.1, 0.7, 0],
-        rotate: [(Math.random() - 0.5) * 30, (Math.random() - 0.5) * -30],
+      className="absolute rounded-full pointer-events-none"
+      style={{
+        left: "50%", top: "50%",
+        width: size, height: size,
+        marginLeft: -size / 2, marginTop: -size / 2,
+        background: color,
+        boxShadow: `0 0 ${size * 3}px ${color}`,
       }}
-      transition={{ duration: 1.1 + Math.random() * 0.5, delay, repeat: Infinity, repeatDelay: Math.random() * 0.4 }}
-    >
-      {sym}
-    </motion.div>
+      animate={{ x: xs, y: ys }}
+      transition={{ duration: period, repeat: Infinity, ease: "linear" }}
+    />
   );
 }
 
-function CoinEffect({ show }: { show: boolean }) {
-  const particles = Array.from({ length: 10 }, (_, i) => ({
-    x: 6 + Math.random() * 78,
-    delay: i * 0.1,
-  }));
-  return (
-    <AnimatePresence>
-      {show && (
-        <motion.div
-          className="absolute inset-0 overflow-visible pointer-events-none"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-        >
-          {particles.map((p, i) => (
-            <CoinParticle key={i} x={p.x} delay={p.delay} />
-          ))}
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-}
-
-// ── Generic nav-item highlight ────────────────────────────────────────────────
-function NavHighlight({ targetEl, type }: { targetEl: Element | null; type: "earn" | "cashout" }) {
-  const [rect, setRect] = useState<DOMRect | null>(null);
-
-  useEffect(() => {
-    if (!targetEl) return;
-    const update = () => setRect(targetEl.getBoundingClientRect());
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, [targetEl]);
-
-  if (!rect) return null;
-
-  const ringColor = type === "earn" ? "#f97316" : "#22c55e";
-  const glowRgba  = type === "earn" ? "rgba(249,115,22,0.7)" : "rgba(34,197,94,0.7)";
-  const glowFade  = type === "earn" ? "rgba(249,115,22,0)"   : "rgba(34,197,94,0)";
-
+function ImpactRing({ delay }: { delay: number }) {
   return (
     <motion.div
-      className="fixed pointer-events-none"
-      style={{ left: rect.left - 6, top: rect.top - 6, width: rect.width + 12, height: rect.height + 12, zIndex: 150 }}
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0 }}
+      className="absolute rounded-full pointer-events-none"
+      style={{
+        left: "50%", top: "50%",
+        width: 110, height: 110,
+        marginLeft: -55, marginTop: -55,
+        border: "2px solid rgba(52,211,153,0.75)",
+      }}
+      initial={{ scale: 0.3, opacity: 0.95 }}
+      animate={{ scale: 3.0, opacity: 0 }}
+      transition={{ duration: 0.95, delay, ease: "easeOut" }}
+    />
+  );
+}
+
+// ─── Cinematic "WinWi AI Next Gen" text ──────────────────────────────────────
+function CinematicText() {
+  const main = "WinWi AI".split("");
+  const sub  = "Next Gen".split("");
+  return (
+    <motion.div
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      transition={{ duration: 0.35 }}
+      style={{
+        position: "fixed", inset: 0, zIndex: 205,
+        display: "flex", flexDirection: "column",
+        alignItems: "center", justifyContent: "center",
+        pointerEvents: "none",
+      }}
     >
-      {/* Glow ring */}
       <motion.div
-        className="absolute inset-0 rounded-2xl"
-        style={{ border: `2.5px solid ${ringColor}`, boxShadow: `0 0 0 0 ${glowRgba}` }}
-        animate={{ boxShadow: [`0 0 0 0 ${glowRgba}`, `0 0 0 14px ${glowFade}`, `0 0 0 0 ${glowRgba}`] }}
-        transition={{ duration: 1.4, repeat: Infinity }}
+        initial={{ scaleX: 0, opacity: 0 }}
+        animate={{ scaleX: 1, opacity: 1 }}
+        transition={{ duration: 0.7, ease: "easeOut" }}
+        style={{
+          height: 1, width: 200, marginBottom: 24,
+          background: "linear-gradient(90deg, transparent, #34d399, transparent)",
+        }}
       />
-      {/* Shimmer fill */}
-      <motion.div
-        className="absolute inset-0 rounded-2xl"
-        style={{ background: `${ringColor}14` }}
-        animate={{ opacity: [0.5, 1, 0.5] }}
-        transition={{ duration: 1.4, repeat: Infinity }}
-      />
-      {/* Particles above */}
-      <div className="absolute -top-8 inset-x-0 h-12">
-        {type === "earn" ? <FireEffect show /> : <CoinEffect show />}
+
+      <div style={{ display: "flex" }}>
+        {main.map((ch, i) => (
+          <motion.span
+            key={i}
+            initial={{ opacity: 0, y: 22, filter: "blur(10px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            transition={{ duration: 0.55, delay: 0.08 + i * 0.055, ease: "easeOut" }}
+            style={{
+              fontFamily: "'Inter', 'Plus Jakarta Sans', sans-serif",
+              fontWeight: 800,
+              fontSize: "clamp(2.5rem, 7.5vw, 5rem)",
+              letterSpacing: "-0.045em",
+              lineHeight: 1,
+              color: ch === "W" && i === 4 ? "#22c55e" : "white",
+              textShadow: "0 0 50px rgba(52,211,153,0.5), 0 0 100px rgba(52,211,153,0.2)",
+            }}
+          >
+            {ch === " " ? "\u00A0" : ch}
+          </motion.span>
+        ))}
       </div>
+
+      <div style={{ display: "flex", marginTop: 6 }}>
+        {sub.map((ch, i) => (
+          <motion.span
+            key={i}
+            initial={{ opacity: 0, y: 14, filter: "blur(6px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            transition={{ duration: 0.5, delay: 0.55 + i * 0.055, ease: "easeOut" }}
+            style={{
+              fontFamily: "'Inter', 'Plus Jakarta Sans', sans-serif",
+              fontWeight: 700,
+              fontSize: "clamp(1rem, 3.2vw, 1.9rem)",
+              letterSpacing: "0.22em",
+              color: "rgba(52,211,153,0.85)",
+              textTransform: "uppercase",
+              textShadow: "0 0 28px rgba(52,211,153,0.65)",
+            }}
+          >
+            {ch === " " ? "\u00A0" : ch}
+          </motion.span>
+        ))}
+      </div>
+
+      <motion.div
+        initial={{ scaleX: 0, opacity: 0 }}
+        animate={{ scaleX: 1, opacity: 1 }}
+        transition={{ duration: 0.7, delay: 0.3, ease: "easeOut" }}
+        style={{
+          height: 1, width: 200, marginTop: 24,
+          background: "linear-gradient(90deg, transparent, #34d399, transparent)",
+        }}
+      />
+
+      <motion.p
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 0.45, y: 0 }}
+        transition={{ duration: 0.5, delay: 1.1 }}
+        style={{
+          marginTop: 18, fontSize: 11,
+          letterSpacing: "0.24em", color: "rgba(255,255,255,0.45)",
+          textTransform: "uppercase", fontWeight: 600,
+        }}
+      >
+        Your AI assistant is ready
+      </motion.p>
     </motion.div>
   );
 }
 
-// ── Tooltip arrow card ────────────────────────────────────────────────────────
-function TooltipCard({
-  rect, step, onNext, onSkip,
-}: { rect: DOMRect | null; step: 1 | 2; onNext: () => void; onSkip: () => void }) {
-  const isDesktop = typeof window !== "undefined" && window.innerWidth >= 1024;
+// ─── Nav highlight spotlight ──────────────────────────────────────────────────
+function NavHighlight({ targetId, color, glow }: { targetId: string; color: string; glow: string }) {
+  const el = typeof document !== "undefined"
+    ? document.querySelector(`[data-onboarding="${targetId}"]`)
+    : null;
+  if (!el) return null;
+  const rect = el.getBoundingClientRect();
+  const pad  = 7;
+  return (
+    <motion.div
+      key={targetId}
+      initial={{ opacity: 0, scale: 0.86 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.86 }}
+      transition={{ type: "spring", stiffness: 440, damping: 28 }}
+      style={{
+        position: "fixed",
+        left: rect.left - pad, top: rect.top - pad,
+        width: rect.width + pad * 2, height: rect.height + pad * 2,
+        borderRadius: 18,
+        border: `2px solid ${color}`,
+        boxShadow: `0 0 28px ${glow}, 0 0 60px ${glow}`,
+        pointerEvents: "none", zIndex: 162,
+      }}
+    >
+      <motion.div
+        style={{
+          position: "absolute", inset: 0, borderRadius: 16,
+          background: `linear-gradient(135deg, ${color}18, transparent)`,
+        }}
+        animate={{ opacity: [0.4, 1, 0.4] }}
+        transition={{ duration: 1.8, repeat: Infinity }}
+      />
+    </motion.div>
+  );
+}
 
-  let style: React.CSSProperties = {};
+// ─── Section tooltip ──────────────────────────────────────────────────────────
+function SectionTooltip({ section, index, total, onNext, onSkip }: {
+  section: typeof SECTIONS[number];
+  index: number; total: number;
+  onNext: () => void; onSkip: () => void;
+}) {
+  const el   = typeof document !== "undefined"
+    ? document.querySelector(`[data-onboarding="${section.id}"]`)
+    : null;
+  const rect = el?.getBoundingClientRect() ?? null;
 
-  if (rect && isDesktop) {
-    style = {
-      position: "fixed",
-      top: rect.top + rect.height / 2 - 80,
-      left: rect.right + 20,
-      zIndex: 160,
-      width: 280,
-    };
-  } else {
-    // Mobile: anchor left & right to avoid any transform conflict
-    style = {
-      position: "fixed",
-      bottom: 110,
-      left: 16,
-      right: 16,
-      zIndex: 160,
-    };
-  }
+  const top  = rect ? Math.min(rect.bottom + 16, window.innerHeight - 200) : window.innerHeight / 2 - 90;
+  const left = rect
+    ? Math.min(Math.max(rect.left, 14), window.innerWidth - 318)
+    : (window.innerWidth - 300) / 2;
+  const isLast = index === total - 1;
 
   return (
     <motion.div
-      style={style}
-      initial={{ opacity: 0, scale: 0.88, y: isDesktop ? 0 : 14 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.88 }}
-      transition={{ type: "spring", stiffness: 360, damping: 26 }}
+      key={section.id}
+      initial={{ opacity: 0, y: -10, scale: 0.93 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: -8, scale: 0.93 }}
+      transition={{ type: "spring", stiffness: 500, damping: 30 }}
+      style={{
+        position: "fixed", top, left, width: 308, zIndex: 170,
+        background: "rgba(7,13,26,0.97)",
+        border: `1px solid ${section.color}40`,
+        borderRadius: 22,
+        padding: "18px 20px",
+        boxShadow: `0 28px 64px rgba(0,0,0,0.65), 0 0 48px ${section.glowDim}`,
+        backdropFilter: "blur(28px)",
+      }}
     >
-      {/* Left arrow (desktop) */}
-      {rect && isDesktop && (
-        <div
-          className="absolute -left-2.5 top-10 w-0 h-0"
-          style={{ borderTop: "8px solid transparent", borderBottom: "8px solid transparent", borderRight: "10px solid rgba(20,20,30,0.97)" }}
-        />
-      )}
-      <div
-        className="rounded-3xl p-5 shadow-2xl space-y-4"
-        style={{ background: "rgba(12,14,24,0.97)", border: "1.5px solid rgba(34,197,94,0.40)", backdropFilter: "blur(20px)" }}
-      >
-        <div className="flex items-center gap-2">
-          {step === 1 ? <Flame className="w-5 h-5 text-orange-400" /> : <Wallet className="w-5 h-5 text-primary" />}
-          <p className="font-display font-bold text-white text-base">
-            {step === 1 ? "Start earning here 🔥" : "Cash out anytime 💸"}
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 14 }}>
+        <div style={{
+          width: 38, height: 38, borderRadius: 12, flexShrink: 0,
+          display: "flex", alignItems: "center", justifyContent: "center",
+          background: `linear-gradient(135deg, ${section.color}25, ${section.color}10)`,
+          border: `1px solid ${section.color}38`,
+          boxShadow: `0 0 18px ${section.glowDim}`,
+        }}>
+          <section.Icon style={{ width: 16, height: 16, color: section.color }} />
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+            <span style={{ fontWeight: 700, fontSize: 13.5, color: "white", letterSpacing: "-0.01em" }}>
+              {section.title}
+            </span>
+            <span style={{ fontSize: 14 }}>{section.badge}</span>
+          </div>
+          <p style={{ fontSize: 12, color: "rgba(255,255,255,0.52)", lineHeight: 1.58, margin: 0 }}>
+            {section.desc}
           </p>
         </div>
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          {step === 1
-            ? "Tap \"Earn\" to open the offerwall. Complete offers — play games, test apps, fill surveys — and your balance grows in real time."
-            : "The moment you hit $5, head to Cashout and withdraw to PayPal, Crypto, Visa Gift Card, and more. No waiting."}
-        </p>
-        <div className="flex items-center justify-between pt-1">
-          <button onClick={onSkip} className="text-xs text-muted-foreground hover:text-white transition-colors">Skip tour</button>
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          {Array.from({ length: total }, (_, i) => (
+            <motion.div
+              key={i}
+              animate={{
+                width: i === index ? 20 : 7,
+                background: i === index ? section.color : "rgba(255,255,255,0.2)",
+              }}
+              transition={{ duration: 0.32 }}
+              style={{ height: 6, borderRadius: 3 }}
+            />
+          ))}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <button
+            onClick={onSkip}
+            style={{ fontSize: 11, color: "rgba(255,255,255,0.28)", padding: "4px 8px", cursor: "pointer", background: "none", border: "none" }}
+          >
+            Skip
+          </button>
           <motion.button
             onClick={onNext}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold text-black"
-            style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)", boxShadow: "0 0 16px rgba(34,197,94,0.40)" }}
+            whileTap={{ scale: 0.92 }}
             whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.97 }}
+            style={{
+              display: "flex", alignItems: "center", gap: 5,
+              padding: "9px 18px", borderRadius: 12,
+              background: `linear-gradient(135deg, ${section.color}, ${section.color}cc)`,
+              color: "white", fontWeight: 700, fontSize: 12.5,
+              border: "none", cursor: "pointer",
+              boxShadow: `0 4px 18px ${section.glowDim}`,
+            }}
           >
-            {step === 1 ? "Got it" : "Start earning"} <ChevronRight className="w-3.5 h-3.5" />
+            {isLast ? "Meet WinWi AI" : "Next"}
+            <ChevronRight style={{ width: 13, height: 13 }} />
           </motion.button>
         </div>
       </div>
@@ -260,242 +420,430 @@ function TooltipCard({
   );
 }
 
-// ── Step 0: Welcome splash ────────────────────────────────────────────────────
-function WelcomeStep({ name, onNext, onSkip }: { name?: string; onNext: () => void; onSkip: () => void }) {
-  const feats = [
-    { icon: Gift,        color: "#a855f7", label: "800+ live offers" },
-    { icon: TrendingUp,  color: "#22c55e", label: "Instant balance updates" },
-    { icon: Wallet,      color: "#60a5fa", label: "Withdraw from just $5" },
-  ];
+// ─── Welcome screen ───────────────────────────────────────────────────────────
+function WelcomeScreen({ name, onStart, onSkip }: { name?: string; onStart: () => void; onSkip: () => void }) {
   return (
     <motion.div
-      className="fixed inset-0 z-[200] flex items-center justify-center p-4"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+      initial={{ opacity: 0, scale: 0.9, y: 24 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.94, y: -18 }}
+      transition={{ type: "spring", stiffness: 360, damping: 26 }}
+      style={{
+        position: "fixed",
+        left: "50%", top: "50%",
+        transform: "translate(-50%, -50%)",
+        width: "min(390px, 92vw)",
+        zIndex: 170,
+        background: "rgba(5,11,22,0.98)",
+        border: "1px solid rgba(52,211,153,0.22)",
+        borderRadius: 30,
+        padding: "38px 34px",
+        boxShadow: "0 40px 90px rgba(0,0,0,0.75), 0 0 70px rgba(16,185,129,0.08)",
+        backdropFilter: "blur(40px)",
+        textAlign: "center",
+      }}
     >
-      <Confetti />
-      {/* Backdrop */}
-      <div className="absolute inset-0" style={{ background: "rgba(0,0,0,0.82)", backdropFilter: "blur(16px)" }} />
-
-      {/* Card */}
+      {/* Logo */}
       <motion.div
-        className="relative z-10 rounded-4xl p-8 max-w-md w-full text-center space-y-6 shadow-2xl"
-        style={{ background: "rgba(10,12,22,0.98)", border: "1.5px solid rgba(34,197,94,0.35)" }}
-        initial={{ scale: 0.82, y: 40 }}
-        animate={{ scale: 1, y: 0 }}
-        exit={{ scale: 0.88, y: 20 }}
-        transition={{ type: "spring", stiffness: 340, damping: 26 }}
+        initial={{ scale: 0, rotate: -90 }}
+        animate={{ scale: 1, rotate: 0 }}
+        transition={{ type: "spring", stiffness: 260, damping: 20, delay: 0.08 }}
+        style={{ display: "flex", justifyContent: "center", marginBottom: 22 }}
       >
-        {/* Skip */}
-        <button onClick={onSkip} className="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-white transition-colors" style={{ background: "rgba(255,255,255,0.06)" }}>
-          <X className="w-3.5 h-3.5" />
-        </button>
-
-        {/* Logo pulse */}
-        <motion.div
-          className="flex justify-center"
-          animate={{ y: [0, -6, 0] }}
-          transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-        >
-          <div className="relative">
-            <WinWiLogo size={72} />
-            <motion.div
-              className="absolute -inset-3 rounded-full"
-              style={{ background: "radial-gradient(circle, rgba(34,197,94,0.30) 0%, transparent 70%)" }}
-              animate={{ opacity: [0.5, 1, 0.5], scale: [0.9, 1.1, 0.9] }}
-              transition={{ duration: 2, repeat: Infinity }}
-            />
-          </div>
-        </motion.div>
-
-        {/* Heading */}
-        <div className="space-y-2">
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-            <h2 className="text-3xl font-display font-bold text-white">
-              Welcome{name ? `, ${name}` : ""}! 🎉
-            </h2>
-          </motion.div>
-          <motion.p
-            className="text-muted-foreground text-base"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.32 }}
-          >
-            You're all set to turn your free time into real cash. Here's what's waiting for you.
-          </motion.p>
+        <div style={{
+          width: 68, height: 68, borderRadius: 20,
+          display: "flex", alignItems: "center", justifyContent: "center",
+          background: "linear-gradient(135deg, rgba(16,185,129,0.2), rgba(13,148,136,0.1))",
+          border: "1px solid rgba(16,185,129,0.3)",
+          boxShadow: "0 0 32px rgba(16,185,129,0.22)",
+        }}>
+          <WinWiLogo size={40} />
         </div>
+      </motion.div>
 
-        {/* Feature pills */}
-        <motion.div
-          className="flex flex-col gap-2.5"
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.44 }}
-        >
-          {feats.map((f, i) => (
-            <motion.div
-              key={f.label}
-              className="flex items-center gap-3 p-3 rounded-2xl"
-              style={{ background: `${f.color}12`, border: `1px solid ${f.color}28` }}
-              initial={{ opacity: 0, x: -16 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.5 + i * 0.10 }}
-            >
-              <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ background: `${f.color}22` }}>
-                <f.icon className="w-4 h-4" style={{ color: f.color }} />
-              </div>
-              <span className="text-sm font-medium text-white">{f.label}</span>
-            </motion.div>
-          ))}
-        </motion.div>
+      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }}>
+        <p style={{
+          fontSize: 11, letterSpacing: "0.2em",
+          color: "rgba(52,211,153,0.72)", textTransform: "uppercase",
+          fontWeight: 700, marginBottom: 10,
+        }}>
+          Welcome to WinWi
+        </p>
+        <h2 style={{
+          fontWeight: 800, fontSize: "clamp(1.5rem, 5vw, 1.9rem)",
+          color: "white", letterSpacing: "-0.035em", lineHeight: 1.18,
+          marginBottom: 12,
+        }}>
+          {name ? `Hey ${name},` : "Welcome,"}{" "}
+          <span style={{ color: "#34d399" }}>let's get<br />you started</span>
+        </h2>
+        <p style={{ fontSize: 13, color: "rgba(255,255,255,0.42)", lineHeight: 1.65, marginBottom: 30 }}>
+          Quick 30-second tour of the platform —{" "}
+          then we'll reveal something special.
+        </p>
 
-        {/* Progress + CTA */}
-        <motion.div
-          className="flex items-center justify-between pt-2"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.7 }}
+        <motion.button
+          onClick={onStart}
+          whileTap={{ scale: 0.96 }}
+          whileHover={{ scale: 1.03, boxShadow: "0 8px 32px rgba(16,185,129,0.4)" }}
+          style={{
+            width: "100%", padding: "15px 0", borderRadius: 18,
+            background: "linear-gradient(135deg, #10b981, #0d9488)",
+            color: "white", fontWeight: 700, fontSize: 14.5,
+            cursor: "pointer", border: "none",
+            boxShadow: "0 4px 22px rgba(16,185,129,0.28)",
+            letterSpacing: "-0.01em",
+          }}
         >
-          <ProgressDots step={0} total={3} />
-          <motion.button
-            onClick={onNext}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm text-black"
-            style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)", boxShadow: "0 0 20px rgba(34,197,94,0.45)" }}
-            whileHover={{ scale: 1.04, boxShadow: "0 0 30px rgba(34,197,94,0.65)" }}
-            whileTap={{ scale: 0.97 }}
-          >
-            <Sparkles className="w-4 h-4" />
-            Show me around
-          </motion.button>
-        </motion.div>
+          Start the Tour →
+        </motion.button>
+
+        <button
+          onClick={onSkip}
+          style={{
+            marginTop: 14, fontSize: 12, color: "rgba(255,255,255,0.28)",
+            cursor: "pointer", background: "none", border: "none",
+          }}
+        >
+          Skip introduction
+        </button>
       </motion.div>
     </motion.div>
   );
 }
 
-// ── Main OnboardingTour ───────────────────────────────────────────────────────
-interface OnboardingTourProps {
+// ─── Main component ───────────────────────────────────────────────────────────
+export function OnboardingTour({
+  step, name, onNext, onSkip,
+}: {
   step: number | null;
   name?: string;
   onNext: () => void;
   onSkip: () => void;
-}
+}) {
+  const [aiPhase, setAiPhase]       = useState<AiPhase>("idle");
+  const [showImpact, setShowImpact] = useState(false);
+  const [cornerPos, setCornerPos]   = useState({ x: 0, y: 0 });
+  const soundRef = useRef(false);
 
-function findVisible(attr: string): Element | null {
-  const all = Array.from(document.querySelectorAll(`[data-onboarding="${attr}"]`));
-  return all.find(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }) ?? null;
-}
+  const sectionIdx = step !== null && step >= 1 && step <= 3 ? step - 1 : -1;
+  const section    = sectionIdx >= 0 ? SECTIONS[sectionIdx] : null;
+  const isAiStep   = step === 4;
 
-function getRect(el: Element | null): DOMRect | null {
-  return el ? el.getBoundingClientRect() : null;
-}
+  // ── Float particles config ────────────────────────────────────────────────
+  const floatParticles = Array.from({ length: 24 }, (_, i) => ({
+    angle:    i * 15,
+    distance: 85 + (i % 3) * 30,
+    delay:    i * 0.09,
+    color:    i % 3 === 0 ? "#34d399" : i % 3 === 1 ? "#67e8f9" : "rgba(255,255,255,0.65)",
+    size:     3 + (i % 4) * 2.5,
+  }));
 
-export function OnboardingTour({ step, name, onNext, onSkip }: OnboardingTourProps) {
-  const [, navigate] = useLocation();
-  const [earnEl,    setEarnEl]    = useState<Element | null>(null);
-  const [cashoutEl, setCashoutEl] = useState<Element | null>(null);
-  const [earnRect,    setEarnRect]    = useState<DOMRect | null>(null);
-  const [cashoutRect, setCashoutRect] = useState<DOMRect | null>(null);
+  const orbitalDots = [
+    { radius: 68, period: 3.8, size: 5, color: "#34d399", startAngle: 0   },
+    { radius: 68, period: 3.8, size: 3, color: "#67e8f9", startAngle: 120 },
+    { radius: 68, period: 3.8, size: 4, color: "#a78bfa", startAngle: 240 },
+    { radius: 96, period: 6.8, size: 4, color: "#34d399", startAngle: 60  },
+    { radius: 96, period: 6.8, size: 3, color: "#f0abfc", startAngle: 200 },
+  ];
 
-  // Resolve nav elements on mount and whenever step changes to 1 or 2
+  // ── AI reveal sequence ────────────────────────────────────────────────────
   useEffect(() => {
-    if (step !== 1 && step !== 2) {
-      setEarnEl(null); setCashoutEl(null);
-      setEarnRect(null); setCashoutRect(null);
+    if (!isAiStep) {
+      setAiPhase("idle");
+      setShowImpact(false);
+      soundRef.current = false;
       return;
     }
 
-    // Small delay so the DOM is settled after step transition
-    const t = setTimeout(() => {
-      const earn    = findVisible("earn");
-      const cashout = findVisible("cashout");
-      setEarnEl(earn);
-      setCashoutEl(cashout);
-      setEarnRect(getRect(earn));
-      setCashoutRect(getRect(cashout));
-    }, 80);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    // FAB button: right:24px bottom:32px size:56px → center at (w-52, h-60)
+    setCornerPos({ x: (w - 52) - w / 2, y: (h - 60) - h / 2 });
 
-    const update = () => {
-      setEarnRect(getRect(findVisible("earn")));
-      setCashoutRect(getRect(findVisible("cashout")));
-    };
-    window.addEventListener("resize", update);
-    return () => {
-      clearTimeout(t);
-      window.removeEventListener("resize", update);
-    };
-  }, [step]);
+    if (!soundRef.current) { soundRef.current = true; playMagicalReveal(); }
 
-  function handleFinalNext() {
-    onNext();
-    setTimeout(() => navigate("/offers"), 300);
-  }
+    setAiPhase("center");
+    const t1 = setTimeout(() => setAiPhase("travel"), 3200);
+    const t2 = setTimeout(() => { setAiPhase("impact"); setShowImpact(true); playImpactSound(); }, 4600);
+    const t3 = setTimeout(() => setAiPhase("text"), 5200);
+    const t4 = setTimeout(() => onSkip(), 8500);
 
-  const activeEl   = step === 1 ? earnEl    : cashoutEl;
-  const activeRect = step === 1 ? earnRect  : cashoutRect;
+    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); clearTimeout(t4); };
+  }, [isAiStep]);
+
+  if (step === null) return null;
+
+  const bgOpacity = isAiStep ? 0.94 : step === 0 ? 0.88 : 0.74;
 
   return (
-    <AnimatePresence mode="wait">
-
-      {/* Step 0 — Welcome splash */}
-      {step === 0 && (
-        <WelcomeStep key="welcome" name={name} onNext={onNext} onSkip={onSkip} />
-      )}
-
-      {/* Steps 1 & 2 — persistent backdrop, animated highlights + tooltip */}
-      {(step === 1 || step === 2) && (
+    <AnimatePresence>
+      {step !== null && (
         <motion.div
-          key="nav-steps"
-          className="fixed inset-0 pointer-events-none"
-          style={{ zIndex: 140 }}
+          key="onboarding-root"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.25 }}
+          transition={{ duration: 0.28 }}
+          style={{
+            position: "fixed", inset: 0, zIndex: 155,
+            pointerEvents: isAiStep ? "none" : "auto",
+          }}
         >
-          {/* Backdrop — stays visible across step 1 → 2 transition */}
-          <div
-            className="absolute inset-0 pointer-events-auto"
-            style={{ background: "rgba(0,0,0,0.52)" }}
-            onClick={onSkip}
+          {/* Backdrop */}
+          <motion.div
+            animate={{ background: `rgba(0,0,0,${bgOpacity})` }}
+            transition={{ duration: 0.55 }}
+            style={{ position: "absolute", inset: 0 }}
+            onClick={step === 0 ? undefined : onSkip}
           />
 
-          {/* Nav highlight — animates between earn and cashout */}
-          <AnimatePresence mode="sync">
-            {step === 1 && earnEl && (
-              <NavHighlight key="earn" targetEl={earnEl} type="earn" />
-            )}
-            {step === 2 && cashoutEl && (
-              <NavHighlight key="cashout" targetEl={cashoutEl} type="cashout" />
+          {/* Close button */}
+          {!isAiStep && (
+            <motion.button
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={onSkip}
+              whileTap={{ scale: 0.88 }}
+              style={{
+                position: "fixed", top: 16, right: 16, zIndex: 175,
+                width: 32, height: 32, borderRadius: 10,
+                background: "rgba(255,255,255,0.08)",
+                border: "1px solid rgba(255,255,255,0.12)",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                cursor: "pointer",
+              }}
+            >
+              <X style={{ width: 14, height: 14, color: "rgba(255,255,255,0.45)" }} />
+            </motion.button>
+          )}
+
+          {/* ── Welcome ─────────────────────────────────────────────────────── */}
+          <AnimatePresence mode="wait">
+            {step === 0 && (
+              <WelcomeScreen key="welcome" name={name} onStart={onNext} onSkip={onSkip} />
             )}
           </AnimatePresence>
 
-          {/* Progress dots */}
-          <div
-            className="fixed bottom-0 left-0 right-0 flex items-center justify-center gap-3 py-4 pointer-events-none"
-            style={{ zIndex: 165 }}
-          >
-            <ProgressDots step={step} total={3} />
-          </div>
+          {/* ── Section highlights ───────────────────────────────────────────── */}
+          <AnimatePresence mode="sync">
+            {section && (
+              <>
+                <NavHighlight
+                  key={`hl-${section.id}`}
+                  targetId={section.id}
+                  color={section.color}
+                  glow={section.glow}
+                />
+                <SectionTooltip
+                  key={`tt-${section.id}`}
+                  section={section}
+                  index={sectionIdx}
+                  total={SECTIONS.length}
+                  onNext={onNext}
+                  onSkip={onSkip}
+                />
+              </>
+            )}
+          </AnimatePresence>
 
-          {/* Tooltip card — animates between step 1 and step 2 */}
-          <AnimatePresence mode="wait">
-            <div key={`tooltip-${step}`} className="pointer-events-auto">
-              <TooltipCard
-                rect={activeRect}
-                step={step as 1 | 2}
-                onNext={step === 1 ? onNext : handleFinalNext}
-                onSkip={onSkip}
-              />
-            </div>
+          {/* ── AI Cinematic Reveal ──────────────────────────────────────────── */}
+          <AnimatePresence>
+            {isAiStep && aiPhase !== "idle" && (
+              <>
+                {/* "Introducing…" teaser */}
+                <AnimatePresence>
+                  {aiPhase === "center" && (
+                    <motion.p
+                      key="teaser"
+                      initial={{ opacity: 0, y: 14 }}
+                      animate={{ opacity: 0.55, y: 0 }}
+                      exit={{ opacity: 0, y: -12 }}
+                      transition={{ duration: 0.6 }}
+                      style={{
+                        position: "fixed",
+                        top: "calc(50% - 168px)",
+                        left: "50%",
+                        transform: "translateX(-50%)",
+                        zIndex: 202,
+                        fontSize: 11,
+                        letterSpacing: "0.22em",
+                        color: "rgba(52,211,153,0.7)",
+                        textTransform: "uppercase",
+                        fontWeight: 700,
+                        whiteSpace: "nowrap",
+                        textShadow: "0 0 20px rgba(52,211,153,0.45)",
+                        pointerEvents: "none",
+                      }}
+                    >
+                      Introducing Your AI Assistant
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+
+                {/* The AI orb — fixed at 50%/50%, moves via x/y transform */}
+                <motion.div
+                  key="ai-orb"
+                  style={{
+                    position: "fixed",
+                    left: "50%", top: "50%",
+                    width: 180, height: 180,
+                    marginLeft: -90, marginTop: -90,
+                    zIndex: 200, pointerEvents: "none",
+                  }}
+                  initial={{ scale: 0, opacity: 0, x: 0, y: 0 }}
+                  animate={
+                    aiPhase === "center"
+                      ? { scale: 1, opacity: 1, x: 0, y: 0 }
+                      : { scale: 0.36, opacity: 1, x: cornerPos.x, y: cornerPos.y }
+                  }
+                  transition={
+                    aiPhase === "travel"
+                      ? { type: "spring", stiffness: 105, damping: 21, mass: 1.2 }
+                      : { type: "spring", stiffness: 250, damping: 22 }
+                  }
+                >
+                  {/* Pulsing outer rings */}
+                  {[1.0, 1.45, 1.95].map((s, i) => (
+                    <motion.div
+                      key={i}
+                      style={{
+                        position: "absolute", inset: 0, borderRadius: "50%",
+                        border: `1px solid rgba(52,211,153,${0.38 - i * 0.1})`,
+                        pointerEvents: "none",
+                      }}
+                      animate={{ scale: [s, s + 0.16, s], opacity: [0.65, 0.28, 0.65] }}
+                      transition={{ duration: 2.6 + i * 0.5, repeat: Infinity, delay: i * 0.4 }}
+                    />
+                  ))}
+
+                  {/* Glow haze */}
+                  <div style={{
+                    position: "absolute", inset: 0, borderRadius: "50%",
+                    background: "radial-gradient(circle, rgba(16,185,129,0.2) 0%, rgba(13,148,136,0.06) 60%, transparent 100%)",
+                    filter: "blur(12px)",
+                  }} />
+
+                  {/* Main orb body */}
+                  <div style={{
+                    position: "absolute", inset: 0, borderRadius: "50%",
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    background: "radial-gradient(circle at 38% 35%, rgba(52,211,153,0.2) 0%, rgba(7,13,26,0.98) 65%)",
+                    border: "1.5px solid rgba(52,211,153,0.38)",
+                    boxShadow: "0 0 48px rgba(16,185,129,0.5), 0 0 100px rgba(16,185,129,0.18), inset 0 0 36px rgba(16,185,129,0.07)",
+                  }}>
+                    <motion.div
+                      animate={{ y: [-6, 6, -6] }}
+                      transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+                      style={{ display: "flex", alignItems: "center", justifyContent: "center" }}
+                    >
+                      <div style={{
+                        width: 66, height: 66, borderRadius: 20,
+                        background: "linear-gradient(135deg, rgba(16,185,129,0.25), rgba(13,148,136,0.12))",
+                        border: "1px solid rgba(52,211,153,0.42)",
+                        boxShadow: "0 0 28px rgba(16,185,129,0.45)",
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                      }}>
+                        <WinWiLogo size={38} />
+                      </div>
+                    </motion.div>
+                  </div>
+
+                  {/* Orbital dots */}
+                  {aiPhase === "center" && orbitalDots.map((d, i) => (
+                    <OrbitalDot key={i} {...d} />
+                  ))}
+
+                  {/* Float particles */}
+                  {aiPhase === "center" && floatParticles.map((p, i) => (
+                    <FloatParticle key={i} {...p} />
+                  ))}
+
+                  {/* Rotating dashed ring */}
+                  {aiPhase === "center" && (
+                    <motion.div
+                      style={{
+                        position: "absolute", inset: -14, borderRadius: "50%",
+                        border: "1px dashed rgba(52,211,153,0.22)",
+                        borderTopColor: "rgba(52,211,153,0.72)",
+                        pointerEvents: "none",
+                      }}
+                      animate={{ rotate: 360 }}
+                      transition={{ duration: 4.2, repeat: Infinity, ease: "linear" }}
+                    />
+                  )}
+                  {aiPhase === "center" && (
+                    <motion.div
+                      style={{
+                        position: "absolute", inset: -30, borderRadius: "50%",
+                        border: "1px dashed rgba(103,232,249,0.14)",
+                        borderBottomColor: "rgba(103,232,249,0.5)",
+                        pointerEvents: "none",
+                      }}
+                      animate={{ rotate: -360 }}
+                      transition={{ duration: 7, repeat: Infinity, ease: "linear" }}
+                    />
+                  )}
+                </motion.div>
+
+                {/* Impact burst at corner */}
+                <AnimatePresence>
+                  {showImpact && (
+                    <motion.div
+                      key="impact"
+                      style={{
+                        position: "fixed",
+                        left: "50%", top: "50%",
+                        marginLeft: cornerPos.x + 90 - 55,
+                        marginTop: cornerPos.y + 90 - 55,
+                        width: 110, height: 110,
+                        zIndex: 200, pointerEvents: "none",
+                      }}
+                    >
+                      {[0, 0.09, 0.2].map((delay, i) => (
+                        <ImpactRing key={i} delay={delay} />
+                      ))}
+
+                      {/* Burst dots */}
+                      {Array.from({ length: 8 }, (_, i) => {
+                        const angle = (i / 8) * Math.PI * 2;
+                        return (
+                          <motion.div
+                            key={i}
+                            style={{
+                              position: "absolute",
+                              width: 5, height: 5, borderRadius: "50%",
+                              left: "50%", top: "50%",
+                              marginLeft: -2.5, marginTop: -2.5,
+                              background: "#34d399",
+                              boxShadow: "0 0 8px #34d399",
+                            }}
+                            initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
+                            animate={{
+                              x: Math.cos(angle) * 62,
+                              y: Math.sin(angle) * 62,
+                              opacity: 0, scale: 0,
+                            }}
+                            transition={{ duration: 0.75, delay: 0.04, ease: "easeOut" }}
+                          />
+                        );
+                      })}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* "WinWi AI Next Gen" text reveal */}
+                <AnimatePresence>
+                  {aiPhase === "text" && <CinematicText key="text" />}
+                </AnimatePresence>
+              </>
+            )}
           </AnimatePresence>
         </motion.div>
       )}
-
     </AnimatePresence>
   );
 }
 
-/** Attach this id to the Earn/Offers nav element so the tour can locate it */
 export const EARN_TARGET_ID = "onboarding-earn-target";

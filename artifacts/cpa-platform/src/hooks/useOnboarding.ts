@@ -36,11 +36,11 @@ export function useOnboarding() {
   function next() {
     setStep(s => {
       if (s === null) return null;
-      if (s >= 2) {
+      if (s >= 5) {          // safety: past AI-reveal
         localStorage.setItem(DONE_KEY, "true");
         return null;
       }
-      return s + 1;
+      return s + 1;          // 0→welcome 1→earn 2→cashout 3→profile 4→ai-reveal
     });
   }
 

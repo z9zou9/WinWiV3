@@ -1,0 +1,100 @@
+I want to create a **legendary first-time onboarding animation** for my website.
+
+## Main idea
+
+When a user registers or opens the website for the first time, I want an interactive introduction that presents the main sections of the platform in a visually impressive way.
+
+## Step 1: First-time guided intro
+
+The onboarding should highlight the main menus and important sections of the website one by one, such as:
+
+* Offers
+* Offerwalls
+* Withdrawals
+* Leaderboard
+* Profile
+* Rewards
+* Support
+
+For each section, I want:
+
+* smooth camera/focus movement
+* glow or highlight effect
+* short and clean explanatory text
+* premium UI animation
+* modern transitions
+
+## Step 2: Final AI reveal
+
+After the guided introduction to the website sections is finished, I want a dramatic final reveal for **WinWi AI**.
+
+The screen should become slightly more focused/dim, and then the AI element should appear in the **center of the screen**.
+
+## Step 3: WinWi AI appearance
+
+I want the AI reveal to feel magical, futuristic, and powerful.
+
+The AI should:
+
+* float in the center of the screen
+* look like a magical or futuristic entity/tool
+* have soft glowing light effects
+* have subtle movement while floating
+* feel alive and premium
+* include magical/futuristic particle effects
+* play a soft magical sound effect when it appears
+
+## Step 4: Movement animation
+
+After appearing in the center, the AI should animate beautifully and then move smoothly back to its normal position at the **bottom-right corner** of the screen.
+
+The idea is to make it feel like:
+“This is your smart assistant, and it is now ready and waiting for you here.”
+
+## Step 5: Final focus effect
+
+When the AI reaches its final bottom-right position, I want:
+
+* a focus animation
+* a zoom or pulse effect
+* a small energy burst / glow impact
+* a premium finishing animation
+
+## Step 6: Final text reveal
+
+After that, I want a cinematic text reveal that displays:
+
+**WinWi AI Next Gen**
+
+The text should appear in a polished, futuristic, premium way.
+
+## Goal of the whole experience
+
+I want the user to feel that:
+
+* the website is advanced
+* the AI is special and important
+* WinWi AI is not just a normal button
+* this is a next-generation platform experience
+
+## Style direction
+
+The overall style should feel:
+
+* futuristic
+* magical
+* premium
+* smooth
+* modern
+* immersive
+* high-end
+
+## Important notes
+
+* This should only happen for first-time users or first login
+* The animation should be impressive but still smooth and professional
+* It should not feel childish
+* It should feel like a premium product introduction
+* The AI reveal is the main climax of the onboarding experience
+
+Please improve this concept and implement it in a polished way with strong UI/UX animation quality.
