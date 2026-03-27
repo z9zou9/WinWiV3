@@ -679,26 +679,28 @@ function PartnerTile({ partner, userId, delay, configured }: { partner: Offerwal
 
           <div className="flex gap-2">
             <div
-              className="flex-1 flex flex-col items-center py-2 rounded-2xl transition-colors duration-200"
+              className="flex-1 flex flex-col items-center py-2 rounded-2xl transition-all duration-200"
               style={{
-                background: hovered ? `${partner.accentColor}40` : `${partner.accentColor}28`,
-                border: `1.5px solid ${partner.accentColor}${hovered ? "99" : "66"}`,
+                background: `rgba(255,255,255,${hovered ? 0.14 : 0.10})`,
+                border: `1.5px solid ${partner.accentColor}`,
+                boxShadow: `0 0 8px ${partner.accentColor}55`,
               }}
             >
               <Gift className="w-3.5 h-3.5 mb-0.5" style={{ color: partner.accentColor }} />
-              <p className="font-bold text-xs text-white drop-shadow-sm">{partner.offerCount}</p>
-              <p className="text-[9px] uppercase tracking-wide font-semibold" style={{ color: partner.accentColor + "cc" }}>Offers</p>
+              <p className="font-black text-sm text-white">{partner.offerCount}</p>
+              <p className="text-[9px] uppercase tracking-wide font-bold text-white/60">Offers</p>
             </div>
             <div
-              className="flex-1 flex flex-col items-center py-2 rounded-2xl transition-colors duration-200"
+              className="flex-1 flex flex-col items-center py-2 rounded-2xl transition-all duration-200"
               style={{
-                background: hovered ? `${partner.accentColor}40` : `${partner.accentColor}28`,
-                border: `1.5px solid ${partner.accentColor}${hovered ? "99" : "66"}`,
+                background: `rgba(255,255,255,${hovered ? 0.14 : 0.10})`,
+                border: `1.5px solid ${partner.accentColor}`,
+                boxShadow: `0 0 8px ${partner.accentColor}55`,
               }}
             >
               <TrendingUp className="w-3.5 h-3.5 mb-0.5" style={{ color: partner.accentColor }} />
-              <p className="font-bold text-xs text-white drop-shadow-sm">{partner.avgPayout}</p>
-              <p className="text-[9px] uppercase tracking-wide font-semibold" style={{ color: partner.accentColor + "cc" }}>Avg Pay</p>
+              <p className="font-black text-sm text-white">{partner.avgPayout}</p>
+              <p className="text-[9px] uppercase tracking-wide font-bold text-white/60">Avg Pay</p>
             </div>
           </div>
 
