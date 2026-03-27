@@ -1171,7 +1171,7 @@ export default function LandingPage() {
 
   return (
     <div className="relative min-h-screen bg-background selection:bg-primary/30 overflow-hidden">
-      <PaymentBgAnimation />
+      <PaymentBgAnimation showAICard />
       {open && <AuthModal onClose={close} defaultTab={defaultTab} />}
 
       {/* Navbar */}

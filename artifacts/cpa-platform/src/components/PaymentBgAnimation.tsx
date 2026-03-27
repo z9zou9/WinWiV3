@@ -321,7 +321,7 @@ function RotatingLines({ lines }: { lines: string[] }) {
   );
 }
 
-export function PaymentBgAnimation() {
+export function PaymentBgAnimation({ showAICard = false }: { showAICard?: boolean }) {
   const rawX = useMotionValue(0);
   const rawY = useMotionValue(0);
   const mouseX = useSpring(rawX, { stiffness: 45, damping: 28 });
@@ -360,7 +360,7 @@ export function PaymentBgAnimation() {
       {SLOTS.map((slot, i) => (
         <LogoCard key={i} slot={slot} mouseX={mouseX} mouseY={mouseY} />
       ))}
-      <AIFloatingCard mouseX={mouseX} mouseY={mouseY} />
+      {showAICard && <AIFloatingCard mouseX={mouseX} mouseY={mouseY} />}
     </motion.div>
   );
 }
