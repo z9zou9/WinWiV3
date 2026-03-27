@@ -20,12 +20,14 @@ A full-featured CPA rewards platform where users complete offers (apps, games, s
 - CPA postback support: `GET /api/track/postback?click_id=<id>&status=completed`
 - Anti-fraud: device fingerprint collision detection, private IP detection, risk scoring
 - **WinWi AI**: Floating chat assistant powered by dual-model routing:
-  - Llama 4 Maverick (via OpenRouter) for fast/simple queries
+  - Llama 3.3 70B (via Groq) for fast/simple queries
   - Gemini 2.5 Flash for complex troubleshooting
   - IP card shown in chat empty state (Scamalytics integration)
   - Thumbs up/down feedback per message stored in `ai_feedback` table
   - Query pattern logging in `ai_patterns` table
   - Personalized with real user balance, earnings, country, device
+  - **Per-user AI learning**: `ai_user_insights` table caches computed user profiles (top networks, success rate, preferred offer types, withdrawal habits, best earning day). Recomputed hourly. Injected as context so AI gives personalized recommendations based on each user's actual history.
+  - Dedicated rate limiter: 15 AI chat requests/minute per user
 
 ## Stack
 

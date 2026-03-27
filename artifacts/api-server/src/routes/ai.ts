@@ -10,8 +10,9 @@ import {
   offerClicksTable,
   aiFeedbackTable,
   aiPatternsTable,
+  aiUserInsightsTable,
 } from "@workspace/db/schema";
-import { eq, desc, and, gte, sql } from "drizzle-orm";
+import { eq, desc, and, gte, sql, count as countFn } from "drizzle-orm";
 
 const router = Router();
 
@@ -160,6 +161,175 @@ async function logPattern(queryType: string, country: string, device: string): P
   } catch { }
 }
 
+// ─── Per-User Insight Computation (the AI learning engine) ───────────────────
+async function computeUserInsights(userId: string): Promise<{
+  topNetworks: Array<{ name: string; count: number; totalEarned: number }>;
+  preferredOfferType: string | null;
+  avgEarningPerOffer: number;
+  totalCompletedOffers: number;
+  successRate: number;
+  preferredWithdrawalMethod: string | null;
+  totalWithdrawals: number;
+  bestEarningDay: string | null;
+}> {
+  const [networkStats, clickCount, withdrawalStats, dayStats] = await Promise.all([
+    db.select({
+      source: sql<string>`(${conversionsTable.postbackData}->>'source')`,
+      cnt: countFn(),
+      total: sql<string>`SUM(${conversionsTable.amount}::numeric)`,
+    })
+      .from(conversionsTable)
+      .where(and(eq(conversionsTable.userId, userId), eq(conversionsTable.status, "approved")))
+      .groupBy(sql`(${conversionsTable.postbackData}->>'source')`)
+      .orderBy(sql`SUM(${conversionsTable.amount}::numeric) DESC`)
+      .limit(5),
+
+    db.select({ cnt: countFn() })
+      .from(offerClicksTable)
+      .where(eq(offerClicksTable.userId, userId)),
+
+    db.select({
+      method: withdrawalsTable.method,
+      cnt: countFn(),
+    })
+      .from(withdrawalsTable)
+      .where(eq(withdrawalsTable.userId, userId))
+      .groupBy(withdrawalsTable.method)
+      .orderBy(sql`count(*) DESC`)
+      .limit(1),
+
+    db.select({
+      dayName: sql<string>`to_char(${conversionsTable.createdAt}, 'Day')`,
+      cnt: countFn(),
+    })
+      .from(conversionsTable)
+      .where(and(eq(conversionsTable.userId, userId), eq(conversionsTable.status, "approved")))
+      .groupBy(sql`to_char(${conversionsTable.createdAt}, 'Day')`)
+      .orderBy(sql`count(*) DESC`)
+      .limit(1),
+  ]);
+
+  const topNetworks = networkStats
+    .filter(r => r.source)
+    .map(r => ({
+      name: r.source ?? "unknown",
+      count: Number(r.cnt),
+      totalEarned: parseFloat(r.total ?? "0"),
+    }));
+
+  const totalCompleted = topNetworks.reduce((s, n) => s + n.count, 0);
+  const totalEarned = topNetworks.reduce((s, n) => s + n.totalEarned, 0);
+  const totalClicks = Number(clickCount[0]?.cnt ?? 0);
+
+  let preferredType: string | null = null;
+  if (topNetworks.length > 0) {
+    const topName = topNetworks[0].name.toLowerCase();
+    if (/playtime/.test(topName)) preferredType = "mobile games";
+    else if (/offery|zadfly/.test(topName)) preferredType = "surveys";
+    else if (/adtowall|pixylabs|adswedmedia/.test(topName)) preferredType = "mixed offers";
+    else preferredType = "general offers";
+  }
+
+  return {
+    topNetworks,
+    preferredOfferType: preferredType,
+    avgEarningPerOffer: totalCompleted > 0 ? totalEarned / totalCompleted : 0,
+    totalCompletedOffers: totalCompleted,
+    successRate: totalClicks > 0 ? Math.min((totalCompleted / totalClicks) * 100, 100) : 0,
+    preferredWithdrawalMethod: withdrawalStats[0]?.method ?? null,
+    totalWithdrawals: Number(withdrawalStats[0]?.cnt ?? 0),
+    bestEarningDay: dayStats[0]?.dayName?.trim() ?? null,
+  };
+}
+
+async function getOrComputeInsights(userId: string) {
+  try {
+    const existing = await db.select()
+      .from(aiUserInsightsTable)
+      .where(eq(aiUserInsightsTable.userId, userId))
+      .limit(1);
+
+    const staleMs = 60 * 60 * 1000;
+    if (existing.length > 0 && (Date.now() - new Date(existing[0].lastComputedAt).getTime()) < staleMs) {
+      return existing[0];
+    }
+
+    const insights = await computeUserInsights(userId);
+
+    await db.insert(aiUserInsightsTable)
+      .values({
+        userId,
+        topNetworks: insights.topNetworks,
+        preferredOfferType: insights.preferredOfferType,
+        avgEarningPerOffer: String(insights.avgEarningPerOffer.toFixed(4)),
+        totalCompletedOffers: insights.totalCompletedOffers,
+        successRate: String(insights.successRate.toFixed(2)),
+        preferredWithdrawalMethod: insights.preferredWithdrawalMethod,
+        totalWithdrawals: insights.totalWithdrawals,
+        bestEarningDay: insights.bestEarningDay,
+        lastComputedAt: new Date(),
+      })
+      .onConflictDoUpdate({
+        target: aiUserInsightsTable.userId,
+        set: {
+          topNetworks: insights.topNetworks,
+          preferredOfferType: insights.preferredOfferType,
+          avgEarningPerOffer: String(insights.avgEarningPerOffer.toFixed(4)),
+          totalCompletedOffers: insights.totalCompletedOffers,
+          successRate: String(insights.successRate.toFixed(2)),
+          preferredWithdrawalMethod: insights.preferredWithdrawalMethod,
+          totalWithdrawals: insights.totalWithdrawals,
+          bestEarningDay: insights.bestEarningDay,
+          lastComputedAt: new Date(),
+        },
+      });
+
+    return insights;
+  } catch (err) {
+    logger.warn({ err }, "Failed to compute user insights");
+    return null;
+  }
+}
+
+function buildInsightsBlock(insights: Awaited<ReturnType<typeof getOrComputeInsights>>): string {
+  if (!insights) return "";
+  const lines: string[] = ["\n## 🧠 AI Learning — This User's History (personalize your answers)"];
+
+  const nets = (Array.isArray(insights.topNetworks) ? insights.topNetworks : []) as Array<{ name: string; count: number; totalEarned: number }>;
+  const completed = insights.totalCompletedOffers ?? 0;
+  const rate = parseFloat(String(insights.successRate ?? "0"));
+  const avgEarn = parseFloat(String(insights.avgEarningPerOffer ?? "0"));
+  const prefType = insights.preferredOfferType;
+  const prefMethod = insights.preferredWithdrawalMethod;
+  const bestDay = insights.bestEarningDay;
+  const totalW = insights.totalWithdrawals ?? 0;
+
+  if (completed === 0) {
+    lines.push("This user has NOT completed any offers yet — they are a beginner.");
+    lines.push("→ Guide them step-by-step. Recommend the easiest offers for their country.");
+    return lines.join("\n");
+  }
+
+  lines.push(`Completed offers: ${completed} | Success rate: ${rate.toFixed(0)}% | Avg earning: $${avgEarn.toFixed(2)}/offer`);
+
+  if (nets.length > 0) {
+    lines.push(`Top networks: ${nets.map(n => `${n.name} (${n.count} offers, $${n.totalEarned.toFixed(2)})`).join(", ")}`);
+    lines.push(`→ Recommend MORE offers from "${nets[0].name}" — this user succeeds most there.`);
+  }
+
+  if (prefType) lines.push(`Preferred type: ${prefType} — suggest similar offers`);
+  if (prefMethod) lines.push(`Usual cashout: ${prefMethod} (${totalW} withdrawals) — mention this when discussing withdrawals`);
+  if (bestDay) lines.push(`Most active day: ${bestDay} — they tend to earn most on this day`);
+
+  if (rate < 30) {
+    lines.push(`⚠️ Low success rate (${rate.toFixed(0)}%). Advise: complete requirements carefully, avoid VPNs, don't rush surveys.`);
+  } else if (rate > 70) {
+    lines.push(`✅ High success rate! This is an experienced user — suggest higher-paying offers.`);
+  }
+
+  return lines.join("\n");
+}
+
 // ─── Context Fetcher ─────────────────────────────────────────────────────────
 async function fetchUserContext(userId: string) {
   const since30d = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
@@ -260,6 +430,7 @@ function buildSystemPrompt(
   contextBlock: string,
   model: "gemini" | "llama4",
   learnedExamples: Array<{ question: string; answer: string; country: string }> = [],
+  insightsBlock: string = "",
 ): string {
   const brevityNote = model === "llama4"
     ? "You are on the FAST path. Keep answer to 1 sentence max. Be immediate and direct."
@@ -310,7 +481,7 @@ Tier 3 user (Algeria): "In Algeria, your best option is **AdToWall** (game offer
 Tier 3 user (Philippines): "In the Philippines, **Playtime** is your #1 — mobile game offers credit reliably."
 
 ${PLATFORM_KNOWLEDGE}
-${contextBlock}${learnedBlock}`;
+${contextBlock}${insightsBlock}${learnedBlock}`;
 }
 
 // ─── /api/ai/context ──────────────────────────────────────────────────────────
@@ -362,10 +533,11 @@ router.post("/ai/chat", async (req: Request, res: Response) => {
     const lastUserMsg = messages[messages.length - 1]?.content ?? "";
     const qType = classifyQuery(lastUserMsg);
 
-    const [userCtx, ipData, learnedExamples] = await Promise.all([
+    const [userCtx, ipData, learnedExamples, userInsights] = await Promise.all([
       fetchUserContext(userId).catch(() => null),
       country ? Promise.resolve({ country, countryCode: countryCode ?? "", city: city ?? "", isp: isp ?? "", isProxy: isProxy ?? false, isHosting: isHosting ?? false, isMobile: isMobile ?? false, riskScore: riskScore ?? "low", riskReason: riskReason ?? "" }) : lookupIp(rawIp),
       fetchLearnedExamples(qType, country ?? "").catch(() => [] as Array<{ question: string; answer: string; country: string }>),
+      getOrComputeInsights(userId),
     ]);
 
     const ip = ipData ?? { country: "Unknown", countryCode: "", city: "", isp: "", isProxy: false, isHosting: false, isMobile: false, riskScore: "low", riskReason: "" };
@@ -390,8 +562,9 @@ router.post("/ai/chat", async (req: Request, res: Response) => {
     // Background: log pattern (fire and forget)
     logPattern(qType, ip.country, isMobile ? "mobile" : "desktop").catch((e) => logger.warn({ err: e }, "logPattern failed"));
 
-    // Build prompt — inject learned examples if any exist (dynamic few-shot learning)
-    const systemPrompt = buildSystemPrompt(langInstruction, contextBlock, selectedModel, learnedExamples);
+    // Build prompt — inject learned examples + user insights (personalized learning)
+    const insightsBlock = buildInsightsBlock(userInsights);
+    const systemPrompt = buildSystemPrompt(langInstruction, contextBlock, selectedModel, learnedExamples, insightsBlock);
 
     // Signal which model is responding
     res.write(`data: ${JSON.stringify({ model: selectedModel })}\n\n`);

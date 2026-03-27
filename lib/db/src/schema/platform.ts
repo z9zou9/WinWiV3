@@ -202,3 +202,20 @@ export const aiPatternsTable = pgTable("ai_patterns", {
 });
 
 export type AiPattern = typeof aiPatternsTable.$inferSelect;
+
+// ── AI Per-User Insights (personalized learning) ─────────────────────────────
+export const aiUserInsightsTable = pgTable("ai_user_insights", {
+  userId: varchar("user_id", { length: 255 }).primaryKey().references(() => usersTable.id, { onDelete: "cascade" }),
+  topNetworks: jsonb("top_networks").notNull().default([]),
+  preferredOfferType: varchar("preferred_offer_type", { length: 60 }),
+  avgEarningPerOffer: numeric("avg_earning_per_offer", { precision: 14, scale: 4 }).default("0"),
+  totalCompletedOffers: integer("total_completed_offers").notNull().default(0),
+  successRate: numeric("success_rate", { precision: 5, scale: 2 }).default("0"),
+  preferredWithdrawalMethod: varchar("preferred_withdrawal_method", { length: 50 }),
+  totalWithdrawals: integer("total_withdrawals").notNull().default(0),
+  bestEarningDay: varchar("best_earning_day", { length: 20 }),
+  lastComputedAt: timestamp("last_computed_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+});
+
+export type AiUserInsight = typeof aiUserInsightsTable.$inferSelect;
