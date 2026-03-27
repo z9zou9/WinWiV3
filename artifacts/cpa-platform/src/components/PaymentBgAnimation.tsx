@@ -284,14 +284,15 @@ function RotatingLines({ lines }: { lines: string[] }) {
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
+    let fadeTimeout: ReturnType<typeof setTimeout>;
     const t = setInterval(() => {
       setVisible(false);
-      setTimeout(() => {
+      fadeTimeout = setTimeout(() => {
         setIdx((p) => (p + 1) % lines.length);
         setVisible(true);
       }, 350);
     }, 2600);
-    return () => clearInterval(t);
+    return () => { clearInterval(t); clearTimeout(fadeTimeout); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

@@ -1410,7 +1410,7 @@ export default function LandingPage() {
             <span>© {new Date().getFullYear()} WinWi. All rights reserved.</span>
             <div className="flex items-center gap-5">
               {["Privacy Policy", "Terms of Service", "Cookie Policy"].map((item) => (
-                <a key={item} href="#" className="hover:text-primary transition-colors">{item}</a>
+                <span key={item} className="hover:text-primary transition-colors cursor-pointer">{item}</span>
               ))}
             </div>
           </div>

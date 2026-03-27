@@ -388,7 +388,7 @@ router.post("/ai/chat", async (req: Request, res: Response) => {
     const selectedModel = routeModel(lastUserMsg);
 
     // Background: log pattern (fire and forget)
-    logPattern(qType, ip.country, isMobile ? "mobile" : "desktop").catch(() => {});
+    logPattern(qType, ip.country, isMobile ? "mobile" : "desktop").catch((e) => logger.warn({ err: e }, "logPattern failed"));
 
     // Build prompt — inject learned examples if any exist (dynamic few-shot learning)
     const systemPrompt = buildSystemPrompt(langInstruction, contextBlock, selectedModel, learnedExamples);
@@ -489,7 +489,7 @@ router.post("/ai/feedback", async (req: Request, res: Response) => {
     // Update pattern vote counts in background
     const qType = classifyQuery(question);
     const updateField = feedback === "up" ? { upvotes: sql`${aiPatternsTable.upvotes} + 1` } : { downvotes: sql`${aiPatternsTable.downvotes} + 1` };
-    db.update(aiPatternsTable).set(updateField).where(eq(aiPatternsTable.queryType, qType)).catch(() => {});
+    db.update(aiPatternsTable).set(updateField).where(eq(aiPatternsTable.queryType, qType)).catch((e) => logger.warn({ err: e }, "Pattern vote update failed"));
 
     res.json({ ok: true });
   } catch (err) {

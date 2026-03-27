@@ -1085,8 +1085,7 @@ export function WinWiAI({ hideButton = false }: { hideButton?: boolean }) {
                 <div className="flex-shrink-0 px-3.5 pt-3 pb-2" style={{ borderTop: "1px solid rgba(255,255,255,0.06)" }}>
                   <motion.div
                     className="flex items-end gap-2.5 rounded-2xl px-4 py-2.5 transition-all"
-                    style={GLASS.input}
-                    whileFocusWithin={{ border: "1px solid rgba(16,185,129,0.4)", boxShadow: "0 0 20px rgba(16,185,129,0.08)" } as object}>
+                    style={GLASS.input}>
                     <textarea
                       ref={inputRef}
                       value={input}

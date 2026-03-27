@@ -120,9 +120,18 @@ const contactLimiter = rateLimit({
   message: { success: false, message: "Too many messages sent. Please try again later." },
 });
 
+const aiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "Too many AI requests, please wait a moment" },
+});
+
 app.use("/api/postback", postbackLimiter);
 app.use("/api/auth", authLimiter);
 app.use("/api/contact", contactLimiter);
+app.use("/api/ai/chat", aiLimiter);
 app.use("/api", generalLimiter);
 
 app.use(authMiddleware);

@@ -122,7 +122,8 @@ export function MobileMenu({ open, onClose }: MobileMenuProps) {
   useEffect(() => {
     if (open) {
       setAnimating(true);
-      requestAnimationFrame(() => setVisible(true));
+      const raf = requestAnimationFrame(() => setVisible(true));
+      return () => cancelAnimationFrame(raf);
     } else {
       setVisible(false);
       const t = setTimeout(() => setAnimating(false), 400);
