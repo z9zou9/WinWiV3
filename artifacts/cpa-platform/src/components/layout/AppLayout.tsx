@@ -70,7 +70,9 @@ export function AppLayout({ children, requireAdmin = false }: AppLayoutProps) {
             {children}
           </div>
         </main>
-        <BottomNav />
+        <BottomNav onboardingSection={
+          step === 1 ? "earn" : step === 2 ? "cashout" : step === 3 ? "profile" : undefined
+        } />
         <OnboardingTour step={step} name={user?.firstName} onNext={next} onSkip={skip} />
         <WinWiAI hideButton={step !== null} />
       </div>

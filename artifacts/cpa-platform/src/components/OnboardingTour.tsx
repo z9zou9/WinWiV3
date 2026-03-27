@@ -227,31 +227,35 @@ function CinematicText() {
 
 // ─── Section highlight ring (sits above sidebar z-40 AND bottom nav z-50) ────
 function NavRing({ rect, color, glow }: { rect: DOMRect; color: string; glow: string }) {
-  const pad = 7;
+  const isMobile = window.innerWidth < 1024;
+  const pad = isMobile ? 4 : 7;
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.84 }}
+      initial={{ opacity: 0, scale: 0.88 }}
       animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.84 }}
+      exit={{ opacity: 0, scale: 0.88 }}
       transition={{ type: "spring", stiffness: 420, damping: 26 }}
       style={{
         position: "fixed",
         left: rect.left - pad, top: rect.top - pad,
         width: rect.width + pad * 2, height: rect.height + pad * 2,
-        borderRadius: 18, border: `2px solid ${color}`,
-        boxShadow: `0 0 0 4px ${color}22, 0 0 32px ${glow}, 0 0 64px ${glow}`,
+        borderRadius: isMobile ? 14 : 18,
+        border: `${isMobile ? 1.5 : 2}px solid ${color}${isMobile ? "90" : ""}`,
+        boxShadow: isMobile
+          ? `0 0 0 2px ${color}18, 0 0 16px ${glow}60`
+          : `0 0 0 4px ${color}22, 0 0 32px ${glow}, 0 0 64px ${glow}`,
         pointerEvents: "none",
-        zIndex: 55,              // above sidebar (z-40) AND mobile bottom nav (z-50)
+        zIndex: 55,
       }}
     >
       {/* Breathing inner fill */}
       <motion.div
-        style={{ position: "absolute", inset: 0, borderRadius: 15, background: `linear-gradient(135deg, ${color}20, transparent)` }}
-        animate={{ opacity: [0.3, 0.8, 0.3] }}
-        transition={{ duration: 2, repeat: Infinity }}
+        style={{ position: "absolute", inset: 0, borderRadius: isMobile ? 12 : 15, background: `linear-gradient(135deg, ${color}18, transparent)` }}
+        animate={{ opacity: [0.3, 0.7, 0.3] }}
+        transition={{ duration: 2.2, repeat: Infinity }}
       />
-      {/* Corner sparkle dots */}
-      {[
+      {/* Corner dots — desktop only */}
+      {!isMobile && [
         { top: -3, left: -3 },
         { top: -3, right: -3 },
         { bottom: -3, left: -3 },
@@ -259,13 +263,127 @@ function NavRing({ rect, color, glow }: { rect: DOMRect; color: string; glow: st
       ].map((pos, i) => (
         <motion.div
           key={i}
-          style={{ position: "absolute", width: 6, height: 6, borderRadius: "50%", background: color, boxShadow: `0 0 8px ${color}`, ...pos }}
-          animate={{ scale: [1, 1.6, 1], opacity: [0.8, 1, 0.8] }}
+          style={{ position: "absolute", width: 5, height: 5, borderRadius: "50%", background: color, boxShadow: `0 0 6px ${color}`, ...pos }}
+          animate={{ scale: [1, 1.6, 1], opacity: [0.7, 1, 0.7] }}
           transition={{ duration: 1.4, repeat: Infinity, delay: i * 0.2 }}
         />
       ))}
     </motion.div>
   );
+}
+
+// ─── Themed particle effects per section ──────────────────────────────────────
+function SectionParticles({ id, color }: { id: string; color: string }) {
+  if (id === "earn") {
+    // 🔥 Fire embers — orange/red dots floating upward
+    const embers = Array.from({ length: 10 }, (_, i) => ({
+      x: 8 + i * 9,
+      size: 3 + (i % 3),
+      color: i % 2 === 0 ? "#f97316" : "#ef4444",
+      delay: (i * 0.22) % 2,
+      dur: 1.4 + (i % 4) * 0.3,
+    }));
+    return (
+      <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 20, overflow: "hidden" }}>
+        {embers.map((e, i) => (
+          <motion.div
+            key={i}
+            style={{
+              position: "absolute", bottom: 0, left: `${e.x}%`,
+              width: e.size, height: e.size + 1, borderRadius: "50% 50% 40% 40%",
+              background: `radial-gradient(ellipse at 40% 30%, #fff8, ${e.color})`,
+              boxShadow: `0 0 6px ${e.color}, 0 0 14px ${e.color}80`,
+            }}
+            animate={{ y: -(90 + (i % 4) * 25), x: ((i % 3) - 1) * 12, opacity: [0, 1, 0], scale: [0.4, 1, 0.2] }}
+            transition={{ duration: e.dur, delay: e.delay, repeat: Infinity, ease: "easeOut" }}
+          />
+        ))}
+        {/* Central flame glow */}
+        <motion.div
+          style={{
+            position: "absolute", bottom: 0, left: "45%", transform: "translateX(-50%)",
+            width: 40, height: 60, borderRadius: "50% 50% 30% 30%",
+            background: "radial-gradient(ellipse at 50% 80%, #f9731640, transparent 70%)",
+            pointerEvents: "none",
+          }}
+          animate={{ opacity: [0.4, 0.9, 0.4], scaleX: [0.9, 1.1, 0.9] }}
+          transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
+        />
+      </div>
+    );
+  }
+
+  if (id === "cashout") {
+    // 💚 Green money — $ signs and coins floating upward
+    const coins = Array.from({ length: 8 }, (_, i) => ({
+      x: 6 + i * 11,
+      delay: (i * 0.28) % 2.5,
+      dur: 1.8 + (i % 3) * 0.5,
+      isDollar: i % 3 === 0,
+    }));
+    return (
+      <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 20, overflow: "hidden" }}>
+        {coins.map((c, i) => (
+          <motion.div
+            key={i}
+            style={{
+              position: "absolute", bottom: "8%", left: `${c.x}%`,
+              color: "#10b981",
+              fontSize: c.isDollar ? 13 : 10,
+              fontWeight: 800,
+              lineHeight: 1,
+              filter: "drop-shadow(0 0 5px #10b981)",
+              userSelect: "none",
+            }}
+            animate={{ y: -(80 + (i % 3) * 30), x: ((i % 3) - 1) * 8, opacity: [0, 1, 0], rotate: ((i % 2) - 0.5) * 40 }}
+            transition={{ duration: c.dur, delay: c.delay, repeat: Infinity, ease: "easeOut" }}
+          >
+            {c.isDollar ? "$" : "●"}
+          </motion.div>
+        ))}
+        {/* Base glow */}
+        <motion.div
+          style={{
+            position: "absolute", bottom: 0, left: "50%", transform: "translateX(-50%)",
+            width: 60, height: 30,
+            background: "radial-gradient(ellipse, #10b98130, transparent 70%)",
+          }}
+          animate={{ opacity: [0.5, 1, 0.5], scaleX: [0.8, 1.2, 0.8] }}
+          transition={{ duration: 2, repeat: Infinity }}
+        />
+      </div>
+    );
+  }
+
+  if (id === "profile") {
+    // ✨ Blue sparkle stars scattered around the icon
+    const stars = Array.from({ length: 10 }, (_, i) => ({
+      x: 5 + i * 10,
+      y: 10 + (i % 4) * 22,
+      delay: (i * 0.3) % 2.8,
+      size: 2 + (i % 3),
+      color: i % 2 === 0 ? "#3b82f6" : "#a78bfa",
+    }));
+    return (
+      <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 20, overflow: "hidden" }}>
+        {stars.map((s, i) => (
+          <motion.div
+            key={i}
+            style={{
+              position: "absolute", top: `${s.y}%`, left: `${s.x}%`,
+              width: s.size, height: s.size, borderRadius: "50%",
+              background: s.color,
+              boxShadow: `0 0 6px ${s.color}, 0 0 12px ${s.color}60`,
+            }}
+            animate={{ scale: [0, 1.8, 0], opacity: [0, 1, 0], y: [0, -8, -18] }}
+            transition={{ duration: 1.6 + (i % 3) * 0.4, delay: s.delay, repeat: Infinity, ease: "easeInOut" }}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  return null;
 }
 
 // ─── Section tooltip card ─────────────────────────────────────────────────────
@@ -302,6 +420,11 @@ function SectionCard({ section, rect, index, total, onNext, onSkip }: {
       transition={{ type: "spring", stiffness: 440, damping: 30 }}
       style={{ position: "fixed", top, left, width: cardW, zIndex: 170 }}
     >
+      {/* Themed particle effects — float above the card */}
+      <div style={{ position: "absolute", inset: 0, zIndex: 30, pointerEvents: "none" }}>
+        <SectionParticles id={section.id} color={section.color} />
+      </div>
+
       {/* Soft glow border — pulses gently, no spinning */}
       <motion.div
         style={{
@@ -666,8 +789,8 @@ export function OnboardingTour({
       <AnimatePresence mode="sync">
         {section && (
           <>
-            {/* Glow ring: only on desktop sidebar, skip mobile bottom-nav items */}
-            {sectionRect && window.innerWidth >= 1024 && (
+            {/* Glow ring around the highlighted nav item */}
+            {sectionRect && (
               <NavRing key={`ring-${section.id}`} rect={sectionRect} color={section.color} glow={section.glow} />
             )}
             {/* Tooltip card — floats to the right on desktop, centred on mobile */}

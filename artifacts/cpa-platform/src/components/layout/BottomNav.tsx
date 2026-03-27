@@ -31,9 +31,16 @@ const NAV_ITEMS = [
   },
 ];
 
-export function BottomNav() {
+const ONBOARDING_HREF: Record<string, string> = {
+  earn: "/offers",
+  cashout: "/withdrawals",
+  profile: "/profile",
+};
+
+export function BottomNav({ onboardingSection }: { onboardingSection?: string }) {
   const [location] = useLocation();
   const { isOfferwallOpen } = useOfferwallOpen();
+  const onboardingHref = onboardingSection ? ONBOARDING_HREF[onboardingSection] : undefined;
 
   return (
     <motion.div
@@ -56,9 +63,11 @@ export function BottomNav() {
       >
         <div className="flex items-center justify-around px-1 py-1.5">
           {NAV_ITEMS.map((item) => {
-            const isActive =
+            const isRouteActive =
               location === item.href ||
               (item.href !== "/dashboard" && location.startsWith(item.href));
+            const isOnboardingActive = onboardingHref === item.href;
+            const isActive = isRouteActive || isOnboardingActive;
 
             return (
               <Link
