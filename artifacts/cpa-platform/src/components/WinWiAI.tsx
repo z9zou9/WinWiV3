@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Send, ShieldAlert, ShieldCheck, Shield, Loader2, CornerDownLeft } from "lucide-react";
+import { X, Send, ShieldAlert, ShieldCheck, Shield, Loader2, CornerDownLeft, Sparkles } from "lucide-react";
 import { WinWiLogo } from "./WinWiLogo";
 
 // ─── Sound engine (Web Audio API — no files needed) ───────────────────────────
