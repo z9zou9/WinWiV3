@@ -657,7 +657,7 @@ function MessageBubble({ msg, isLast, onSend, loading, onFeedback }: {
   );
 }
 
-export function WinWiAI() {
+export function WinWiAI({ hideButton = false }: { hideButton?: boolean }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -869,10 +869,10 @@ export function WinWiAI() {
 
   return (
     <>
-      {/* Floating trigger button */}
+      {/* Floating trigger button — hidden during onboarding so it doesn't appear over the tour */}
       <div className="fixed bottom-24 right-4 lg:bottom-8 lg:right-6 z-50">
         <AnimatePresence>
-          {!open && (
+          {!open && !hideButton && (
             <motion.div key="fab"
               initial={{ scale: 0, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}

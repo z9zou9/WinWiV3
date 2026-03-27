@@ -504,7 +504,12 @@ export function OnboardingTour({
       setAiPhase("idle"); setShowImpact(false); soundRef.current = false; return;
     }
     const w = window.innerWidth; const h = window.innerHeight;
-    setCornerPos({ x: (w - 52) - w / 2, y: (h - 60) - h / 2 });
+    // Target the AI button's centre. Mobile: bottom-24(96px) right-4(16px), btn 56px.
+    // Desktop (lg): bottom-8(32px) right-6(24px), btn 56px (28px radius each side).
+    const isMobile = w < 1024;
+    const btnCenterX = w - (isMobile ? 16 + 28 : 24 + 28);
+    const btnCenterY = h - (isMobile ? 96 + 28 : 32 + 28);
+    setCornerPos({ x: btnCenterX - w / 2, y: btnCenterY - h / 2 });
     if (!soundRef.current) { soundRef.current = true; playMagicalReveal(); }
     setAiPhase("center");
     const t1 = setTimeout(() => setAiPhase("travel"), 3200);
@@ -550,8 +555,7 @@ export function OnboardingTour({
             animate={{ opacity: 1, background: `rgba(0,0,0,${backdropAlpha})` }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.4 }}
-            onClick={step === 0 ? undefined : onSkip}
-            style={{ position: "fixed", inset: 0, zIndex: backdropZIndex, pointerEvents: isAiStep ? "none" : "auto" }}
+            style={{ position: "fixed", inset: 0, zIndex: backdropZIndex, pointerEvents: "none" }}
           />
         )}
       </AnimatePresence>
@@ -697,8 +701,8 @@ export function OnboardingTour({
                 <motion.div key="impact"
                   style={{
                     position: "fixed", left: "50%", top: "50%",
-                    marginLeft: cornerPos.x + 90 - 55,
-                    marginTop: cornerPos.y + 90 - 55,
+                    marginLeft: cornerPos.x - 55,
+                    marginTop: cornerPos.y - 55,
                     width: 110, height: 110, zIndex: 200, pointerEvents: "none",
                   }}
                 >
