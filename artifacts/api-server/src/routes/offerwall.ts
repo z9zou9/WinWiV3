@@ -124,11 +124,11 @@ function p(raw: Record<string, string>, key: string): string | undefined {
 
 router.get("/offerwall/status", (_req: Request, res: Response) => {
   res.json({
-    adswedmedia: !!process.env.ADSWEDMEDIA_API_KEY,
+    adswedmedia: !!cfg("ADSWEDMEDIA_API_KEY"),
     flexwall: !!process.env.FLEXWALL_API_KEY,
     playtime: !!cfg("PLAYTIME_APP_ID"),
     adtowall: !!cfg("ADTOWALL_WALL_ID"),
-    zadfly: !!process.env.ZADFLY_API_KEY,
+    zadfly: !!cfg("ZADFLY_API_KEY"),
     offery: !!cfg("OFFERY_APP_ID"),
     pixylabs: !!cfg("PIXYLABS_APP_ID"),
     taskwall: !!cfg("TASKWALL_APP_ID"),
@@ -141,7 +141,7 @@ router.get("/offerwall/zadfly-url", (req: Request, res: Response) => {
     return;
   }
 
-  const apiKey = process.env.ZADFLY_API_KEY;
+  const apiKey = cfg("ZADFLY_API_KEY");
   if (!apiKey) {
     res.status(503).json({ error: "Zadfly not configured" });
     return;
@@ -1182,7 +1182,7 @@ router.get("/offerwall/adswedmedia-url", (req: Request, res: Response) => {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
-  const publicKey = process.env.ADSWEDMEDIA_API_KEY;
+  const publicKey = cfg("ADSWEDMEDIA_API_KEY");
   if (!publicKey) {
     res.status(503).json({ error: "Adswedmedia not configured" });
     return;

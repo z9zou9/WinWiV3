@@ -3,11 +3,13 @@ import { platformSettingsTable } from "@workspace/db/schema";
 import { logger } from "./logger.js";
 
 const SETTING_KEYS = [
+  "ADSWEDMEDIA_API_KEY",
   "ADTOWALL_WALL_ID",
   "OFFERY_APP_ID",
   "PIXYLABS_APP_ID",
   "PLAYTIME_APP_ID",
   "TASKWALL_APP_ID",
+  "ZADFLY_API_KEY",
   "SCAMALYTICS_USER_ID",
 ] as const;
 
