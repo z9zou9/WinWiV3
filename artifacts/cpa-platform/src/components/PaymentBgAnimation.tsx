@@ -1,5 +1,6 @@
 import { motion, useMotionValue, useScroll, useSpring, useTransform } from "framer-motion";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Bot } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -173,6 +174,153 @@ function LogoCard({
   );
 }
 
+// ── Floating AI chip — lives in the hero alongside payment logos ──────────────
+const AI_LINES_CHIP = [
+  "Finding best offers…",
+  "Analyzing your region…",
+  "Checking offer quality…",
+  "Detecting IP signals…",
+  "Matching top payouts…",
+];
+
+function AIFloatingCard({
+  mouseX,
+  mouseY,
+}: {
+  mouseX: ReturnType<typeof useSpring>;
+  mouseY: ReturnType<typeof useSpring>;
+}) {
+  const px = useTransform(mouseX, [-1, 1], [-8, 8]);
+  const py = useTransform(mouseY, [-1, 1], [-5, 5]);
+
+  return (
+    <motion.div
+      className="absolute"
+      style={{ left: "50%", top: "72%", x: "-50%" }}
+      initial={{ opacity: 0, y: 16, scale: 0.9 }}
+      animate={{ opacity: 0.9, y: 0, scale: 1 }}
+      transition={{ duration: 1.0, delay: 0.3, ease: [0.34, 1.56, 0.64, 1] }}
+    >
+      <motion.div style={{ x: px, y: py }}>
+        <motion.div
+          animate={{ y: [0, -9, 0] }}
+          transition={{ duration: 4.8, repeat: Infinity, ease: "easeInOut" }}
+        >
+          <motion.div
+            className="relative cursor-default"
+            whileHover={{ scale: 1.08, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 340, damping: 22 }}
+          >
+            {/* Outer glow on hover */}
+            <motion.div
+              className="absolute -inset-2 rounded-2xl pointer-events-none"
+              initial={{ opacity: 0 }}
+              whileHover={{ opacity: 1 }}
+              transition={{ duration: 0.25 }}
+              style={{ boxShadow: "0 0 32px 10px rgba(34,197,94,0.30)", borderRadius: 20 }}
+            />
+
+            {/* Glass card */}
+            <div
+              style={{
+                width: 172, borderRadius: 18, padding: "11px 14px",
+                background: "rgba(7,13,26,0.82)",
+                border: "1.5px solid rgba(34,197,94,0.38)",
+                backdropFilter: "blur(14px)",
+                boxShadow: "0 8px 36px rgba(0,0,0,0.45), 0 0 0 1px rgba(34,197,94,0.10)",
+              }}
+            >
+              {/* Header row */}
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 7 }}>
+                {/* Orb */}
+                <motion.div
+                  style={{
+                    width: 28, height: 28, borderRadius: 10, flexShrink: 0,
+                    background: "radial-gradient(circle at 38% 32%, rgba(52,211,153,0.95), rgba(16,185,129,0.6))",
+                    boxShadow: "0 0 14px rgba(34,197,94,0.50)",
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                  }}
+                  animate={{ scale: [1, 1.08, 1] }}
+                  transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+                >
+                  <Bot style={{ width: 14, height: 14, color: "white" }} />
+                </motion.div>
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 800, color: "#22c55e", letterSpacing: "0.04em" }}>WinWi AI</div>
+                  <div style={{ fontSize: 9.5, color: "rgba(255,255,255,0.38)", marginTop: 1 }}>Smart Assistant</div>
+                </div>
+                {/* Live dot */}
+                <motion.div
+                  style={{ width: 6, height: 6, borderRadius: "50%", background: "#22c55e", marginLeft: "auto", boxShadow: "0 0 6px #22c55e" }}
+                  animate={{ opacity: [1, 0.3, 1] }}
+                  transition={{ duration: 1.6, repeat: Infinity }}
+                />
+              </div>
+
+              {/* Divider */}
+              <div style={{ height: 1, background: "rgba(34,197,94,0.14)", marginBottom: 7 }} />
+
+              {/* Rotating status lines */}
+              <RotatingLines lines={AI_LINES_CHIP} />
+            </div>
+
+            {/* Ripple */}
+            <motion.div
+              className="absolute inset-0 rounded-2xl border-2 pointer-events-none"
+              style={{ borderColor: "rgba(34,197,94,0.45)" }}
+              initial={{ scale: 1, opacity: 0 }}
+              whileHover={{ scale: 1.45, opacity: 0 }}
+              transition={{ duration: 0.5, ease: "easeOut" }}
+            />
+          </motion.div>
+        </motion.div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+function RotatingLines({ lines }: { lines: string[] }) {
+  const [idx, setIdx] = useState(0);
+  const [visible, setVisible] = useState(true);
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      setVisible(false);
+      setTimeout(() => {
+        setIdx((p) => (p + 1) % lines.length);
+        setVisible(true);
+      }, 350);
+    }, 2600);
+    return () => clearInterval(t);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <div style={{ minHeight: 16, overflow: "hidden" }}>
+      <motion.div
+        key={idx}
+        animate={{ opacity: visible ? 1 : 0, y: visible ? 0 : -4 }}
+        transition={{ duration: 0.28 }}
+        style={{ display: "flex", alignItems: "center", gap: 5 }}
+      >
+        <div style={{ display: "flex", gap: 2 }}>
+          {[0, 1, 2].map((i) => (
+            <motion.div
+              key={i}
+              style={{ width: 3, height: 3, borderRadius: "50%", background: "#22c55e" }}
+              animate={{ opacity: [0.3, 1, 0.3], scale: [0.8, 1.2, 0.8] }}
+              transition={{ duration: 1, repeat: Infinity, delay: i * 0.28 }}
+            />
+          ))}
+        </div>
+        <span style={{ fontSize: 10.5, color: "rgba(255,255,255,0.62)", fontWeight: 600 }}>
+          {lines[idx]}
+        </span>
+      </motion.div>
+    </div>
+  );
+}
+
 export function PaymentBgAnimation() {
   const rawX = useMotionValue(0);
   const rawY = useMotionValue(0);
@@ -212,6 +360,7 @@ export function PaymentBgAnimation() {
       {SLOTS.map((slot, i) => (
         <LogoCard key={i} slot={slot} mouseX={mouseX} mouseY={mouseY} />
       ))}
+      <AIFloatingCard mouseX={mouseX} mouseY={mouseY} />
     </motion.div>
   );
 }
