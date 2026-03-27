@@ -376,7 +376,7 @@ function SectionCard({ section, rect, index, total, onNext, onSkip }: {
               boxShadow: `0 4px 18px ${section.glowDim}`,
             }}
           >
-            {isLast ? "Meet WinWi AI" : "Next"}
+            {isLast ? "Meet WinWi AI" : "Got it"}
             <ChevronRight style={{ width: 14, height: 14 }} />
           </motion.button>
         </div>
@@ -512,10 +512,10 @@ export function OnboardingTour({
     setCornerPos({ x: btnCenterX - w / 2, y: btnCenterY - h / 2 });
     if (!soundRef.current) { soundRef.current = true; playMagicalReveal(); }
     setAiPhase("center");
-    const t1 = setTimeout(() => setAiPhase("travel"), 3200);
-    const t2 = setTimeout(() => { setAiPhase("impact"); setShowImpact(true); playImpactSound(); }, 4600);
-    const t3 = setTimeout(() => setAiPhase("text"), 5200);
-    const t4 = setTimeout(() => onSkip(), 8500);
+    const t1 = setTimeout(() => setAiPhase("travel"), 1800);
+    const t2 = setTimeout(() => { setAiPhase("impact"); setShowImpact(true); playImpactSound(); }, 2900);
+    const t3 = setTimeout(() => setAiPhase("text"), 3400);
+    const t4 = setTimeout(() => onSkip(), 5800);
     return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); clearTimeout(t4); };
   }, [isAiStep]);
 
@@ -559,6 +559,15 @@ export function OnboardingTour({
           />
         )}
       </AnimatePresence>
+
+      {/* ── Section steps: tap anywhere to advance ───────────────────────── */}
+      {/* Sits above sidebar(z-40)/bottom-nav(z-50)/ring(z-55) but below card(z-170) */}
+      {isSectionStep && (
+        <div
+          onClick={onNext}
+          style={{ position: "fixed", inset: 0, zIndex: 62, cursor: "pointer" }}
+        />
+      )}
 
       {/* ── Close / skip button ───────────────────────────────────────────── */}
       <AnimatePresence>
