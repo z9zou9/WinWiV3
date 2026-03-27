@@ -1,5 +1,5 @@
 import { motion, useAnimation, useScroll, useTransform } from "framer-motion";
-import { ArrowRight, Gamepad2, ShieldCheck, User, Zap, LayoutDashboard, Flame, CreditCard, Trophy, Play, Sparkles, TrendingUp, Users, DollarSign, Heart, Target, Globe, Mail, MessageSquare, Send, Twitter, Instagram, Youtube, CheckCircle2 } from "lucide-react";
+import { ArrowRight, Gamepad2, ShieldCheck, User, Zap, LayoutDashboard, Flame, CreditCard, Trophy, Play, Sparkles, TrendingUp, Users, DollarSign, Heart, Target, Globe, Mail, MessageSquare, Send, Twitter, Instagram, Youtube, CheckCircle2, Bot, HelpCircle, Shield } from "lucide-react";
 import { useAuth } from "@workspace/replit-auth-web";
 import { useLocation } from "wouter";
 import { useEffect, useState, useCallback, useRef } from "react";
@@ -309,6 +309,322 @@ function FeaturesSection({ onCTA }: { onCTA: () => void }) {
             Start Earning Free Cash <ArrowRight className="w-5 h-5" />
           </motion.button>
         </motion.div>
+      </div>
+    </section>
+  );
+}
+
+// ── WinWi AI Section ──────────────────────────────────────────────────────────
+const AI_LINES = [
+  "Finds the best offers for your country",
+  "Helps fix reward issues instantly",
+  "Detects risky IP & VPN behavior",
+  "Guides you to earn smarter every day",
+  "Picks the best offerwall for your region",
+  "Answers your questions 24 / 7",
+];
+
+const AI_QUICK = [
+  { icon: Sparkles, label: "Best offers for me",            color: "#22c55e" },
+  { icon: HelpCircle, label: "Why didn't my reward credit?", color: "#a78bfa" },
+  { icon: Shield,    label: "Check my IP quality",          color: "#60a5fa" },
+];
+
+const ORBIT_DOTS = [
+  { r: 88,  angle: 0,   size: 5, color: "#22c55e", dur: 9  },
+  { r: 88,  angle: 130, size: 3, color: "#a78bfa", dur: 9  },
+  { r: 88,  angle: 250, size: 4, color: "#34d399", dur: 9  },
+  { r: 126, angle: 60,  size: 3, color: "#60a5fa", dur: 14 },
+  { r: 126, angle: 200, size: 4, color: "#22c55e", dur: 14 },
+  { r: 162, angle: 100, size: 2, color: "#a78bfa", dur: 20 },
+  { r: 162, angle: 310, size: 3, color: "#34d399", dur: 20 },
+];
+
+function AIOrb({ inView }: { inView: boolean }) {
+  return (
+    <div className="relative w-full flex items-center justify-center select-none" style={{ height: 440, minHeight: 340 }}>
+      {/* Wide ambient radial */}
+      <div className="absolute pointer-events-none" style={{
+        width: 380, height: 380, borderRadius: "50%",
+        background: "radial-gradient(circle, rgba(34,197,94,0.13) 0%, transparent 70%)",
+        top: "50%", left: "50%", transform: "translate(-50%,-50%)",
+      }} />
+
+      {/* Pulsing rings */}
+      {inView && [0, 1, 2].map((i) => (
+        <motion.div
+          key={i}
+          className="absolute rounded-full pointer-events-none"
+          style={{
+            width: 148 + i * 58, height: 148 + i * 58,
+            border: `1px solid rgba(34,197,94,${0.28 - i * 0.07})`,
+            top: "50%", left: "50%", x: "-50%", y: "-50%",
+          }}
+          animate={{ scale: [1, 1.13, 1], opacity: [0.65, 0.18, 0.65] }}
+          transition={{ duration: 2.8 + i * 0.9, delay: i * 0.55, repeat: Infinity, ease: "easeInOut" }}
+        />
+      ))}
+
+      {/* Orbiting satellite dots */}
+      {inView && ORBIT_DOTS.map((d, i) => (
+        <motion.div
+          key={i}
+          className="absolute pointer-events-none"
+          style={{ top: "50%", left: "50%", width: 0, height: 0 }}
+          initial={{ rotate: d.angle }}
+          animate={{ rotate: d.angle + 360 }}
+          transition={{ duration: d.dur, repeat: Infinity, ease: "linear" }}
+        >
+          <div style={{
+            position: "absolute",
+            width: d.size, height: d.size,
+            borderRadius: "50%",
+            background: d.color,
+            boxShadow: `0 0 ${d.size * 3}px ${d.color}`,
+            top: -d.r - d.size / 2,
+            left: -d.size / 2,
+          }} />
+        </motion.div>
+      ))}
+
+      {/* Core glowing orb */}
+      <motion.div
+        className="relative z-10 rounded-full flex items-center justify-center"
+        style={{
+          width: 118, height: 118,
+          background: "radial-gradient(circle at 38% 32%, rgba(52,211,153,0.95), rgba(16,185,129,0.7), rgba(5,150,105,0.45))",
+          boxShadow: "0 0 48px rgba(34,197,94,0.55), 0 0 100px rgba(34,197,94,0.22), inset 0 1px 0 rgba(255,255,255,0.22)",
+        }}
+        animate={inView ? { scale: [1, 1.05, 1] } : {}}
+        transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+      >
+        <Bot style={{ width: 48, height: 48, color: "white", filter: "drop-shadow(0 0 10px rgba(255,255,255,0.55))" }} />
+      </motion.div>
+
+      {/* Floating mini card — "analyzing..." */}
+      <motion.div
+        className="absolute z-20 rounded-2xl px-4 py-3 pointer-events-none"
+        style={{
+          background: "rgba(5,11,22,0.92)", border: "1px solid rgba(34,197,94,0.24)",
+          backdropFilter: "blur(18px)", top: "14%", right: "4%",
+          boxShadow: "0 16px 40px rgba(0,0,0,0.5)",
+        }}
+        initial={{ opacity: 0, x: 18 }}
+        animate={inView ? { opacity: 1, x: 0, y: [0, -7, 0] } : {}}
+        transition={{ opacity: { duration: 0.6, delay: 0.5 }, x: { duration: 0.6, delay: 0.5 }, y: { duration: 3.8, repeat: Infinity, ease: "easeInOut", delay: 0.6 } }}
+      >
+        <div className="flex items-center gap-2 mb-1.5">
+          <div className="w-2 h-2 rounded-full" style={{ background: "#22c55e", boxShadow: "0 0 6px #22c55e" }} />
+          <span className="text-[11px] font-bold text-emerald-400 tracking-wide">WinWi AI</span>
+        </div>
+        <div className="text-[12px] text-white/80 font-medium whitespace-nowrap">Analyzing your region…</div>
+        <div className="flex gap-1 mt-2">
+          {[0, 1, 2].map((i) => (
+            <motion.div key={i} className="w-1.5 h-1.5 rounded-full" style={{ background: "#22c55e" }}
+              animate={{ opacity: [0.3, 1, 0.3], scale: [0.8, 1.2, 0.8] }}
+              transition={{ duration: 1, repeat: Infinity, delay: i * 0.28 }}
+            />
+          ))}
+        </div>
+      </motion.div>
+
+      {/* Floating result card — best offer found */}
+      <motion.div
+        className="absolute z-20 rounded-2xl px-4 py-3 pointer-events-none"
+        style={{
+          background: "rgba(5,11,22,0.92)", border: "1px solid rgba(167,139,250,0.24)",
+          backdropFilter: "blur(18px)", bottom: "12%", left: "2%",
+          boxShadow: "0 16px 40px rgba(0,0,0,0.5)",
+        }}
+        initial={{ opacity: 0, x: -18 }}
+        animate={inView ? { opacity: 1, x: 0, y: [0, 7, 0] } : {}}
+        transition={{ opacity: { duration: 0.6, delay: 0.8 }, x: { duration: 0.6, delay: 0.8 }, y: { duration: 4.2, repeat: Infinity, ease: "easeInOut", delay: 1 } }}
+      >
+        <div className="flex items-center gap-2">
+          <CheckCircle2 style={{ width: 14, height: 14, color: "#a78bfa" }} />
+          <span className="text-[11px] font-bold text-violet-400 tracking-wide">Best match found</span>
+        </div>
+        <div className="text-[12px] text-white/80 font-medium mt-1 whitespace-nowrap">Rise of Kingdoms · <span className="text-emerald-400 font-bold">+$158.54</span></div>
+      </motion.div>
+    </div>
+  );
+}
+
+function WinWiAISection({ onCTA }: { onCTA: () => void }) {
+  const ref = useRef<HTMLElement>(null);
+  const inView = useInViewOnce(ref, "-60px");
+  const [lineIdx, setLineIdx] = useState(0);
+  const [displayText, setDisplayText] = useState("");
+  const [isTyping, setIsTyping] = useState(false);
+
+  useEffect(() => {
+    if (!inView) return;
+    const target = AI_LINES[lineIdx];
+    let i = 0;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    setDisplayText("");
+    setIsTyping(true);
+
+    function tick() {
+      if (i < target.length) {
+        i++;
+        setDisplayText(target.slice(0, i));
+        const t = setTimeout(tick, 36);
+        timers.push(t);
+      } else {
+        setIsTyping(false);
+        const t = setTimeout(() => setLineIdx((p) => (p + 1) % AI_LINES.length), 2400);
+        timers.push(t);
+      }
+    }
+
+    const start = setTimeout(tick, 300);
+    timers.push(start);
+    return () => timers.forEach(clearTimeout);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inView, lineIdx]);
+
+  return (
+    <section ref={ref} className="relative py-24 overflow-hidden" style={{ background: "rgba(0,0,0,0.14)" }}>
+      {/* Ambient blobs */}
+      <div className="absolute pointer-events-none" style={{ top: 0, right: 0, width: 520, height: 520, borderRadius: "50%", background: "rgba(34,197,94,0.07)", filter: "blur(130px)" }} />
+      <div className="absolute pointer-events-none" style={{ bottom: 0, left: 0, width: 400, height: 400, borderRadius: "50%", background: "rgba(124,58,237,0.06)", filter: "blur(120px)" }} />
+
+      <div className="max-w-7xl mx-auto px-6 relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+
+          {/* ── Left: text content ── */}
+          <motion.div
+            initial={{ opacity: 0, x: -36 }}
+            animate={inView ? { opacity: 1, x: 0 } : {}}
+            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {/* Badge */}
+            <motion.div
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold mb-6"
+              style={{ background: "rgba(34,197,94,0.12)", color: "#22c55e", border: "1px solid rgba(34,197,94,0.28)" }}
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={inView ? { opacity: 1, scale: 1 } : {}}
+              transition={{ duration: 0.5, ease: [0.34, 1.56, 0.64, 1] }}
+            >
+              <Sparkles className="w-3.5 h-3.5" /> Powered by AI
+            </motion.div>
+
+            {/* Title */}
+            <motion.h2
+              className="text-5xl md:text-6xl font-extrabold font-display tracking-tight mb-3 leading-tight"
+              initial={{ opacity: 0, y: 22 }}
+              animate={inView ? { opacity: 1, y: 0 } : {}}
+              transition={{ duration: 0.6, delay: 0.1 }}
+            >
+              WinWi{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-emerald-300">AI</span>
+            </motion.h2>
+
+            {/* Subtitle */}
+            <motion.p
+              className="text-lg text-muted-foreground font-medium mb-8"
+              initial={{ opacity: 0, y: 12 }}
+              animate={inView ? { opacity: 1, y: 0 } : {}}
+              transition={{ duration: 0.6, delay: 0.18 }}
+            >
+              Your smart rewards assistant — always on, always learning.
+            </motion.p>
+
+            {/* Typing animation card */}
+            <motion.div
+              className="rounded-2xl p-5 mb-7"
+              style={{
+                background: "rgba(34,197,94,0.04)",
+                border: "1px solid rgba(34,197,94,0.18)",
+                backdropFilter: "blur(14px)",
+              }}
+              initial={{ opacity: 0, y: 18 }}
+              animate={inView ? { opacity: 1, y: 0 } : {}}
+              transition={{ duration: 0.6, delay: 0.26 }}
+            >
+              {/* Header row */}
+              <div className="flex items-center gap-2.5 mb-3">
+                <motion.div
+                  className="w-2 h-2 rounded-full"
+                  style={{ background: "#22c55e", boxShadow: "0 0 8px #22c55e" }}
+                  animate={{ opacity: [1, 0.4, 1] }}
+                  transition={{ duration: 1.8, repeat: Infinity }}
+                />
+                <span className="text-[11px] font-bold text-emerald-400 tracking-widest uppercase">WinWi AI</span>
+                {/* Progress dots */}
+                <div className="ml-auto flex gap-1">
+                  {AI_LINES.map((_, i) => (
+                    <motion.div
+                      key={i}
+                      className="rounded-full"
+                      animate={{ width: i === lineIdx ? 16 : 5, background: i === lineIdx ? "#22c55e" : "rgba(255,255,255,0.15)" }}
+                      transition={{ duration: 0.3 }}
+                      style={{ height: 5, borderRadius: 3 }}
+                    />
+                  ))}
+                </div>
+              </div>
+              {/* Typed text */}
+              <p className="text-[15px] text-white/90 font-medium" style={{ minHeight: "1.6em", lineHeight: 1.6 }}>
+                {displayText}
+                {isTyping && (
+                  <span
+                    className="inline-block align-middle ml-0.5"
+                    style={{ width: 2, height: "1em", background: "#22c55e", borderRadius: 1, verticalAlign: "middle", animation: "pulse 0.9s step-start infinite" }}
+                  />
+                )}
+              </p>
+            </motion.div>
+
+            {/* Quick action chips */}
+            <motion.div
+              className="flex flex-wrap gap-2.5"
+              initial={{ opacity: 0, y: 14 }}
+              animate={inView ? { opacity: 1, y: 0 } : {}}
+              transition={{ duration: 0.6, delay: 0.38 }}
+            >
+              {AI_QUICK.map(({ icon: Icon, label, color }, i) => (
+                <motion.button
+                  key={i}
+                  onClick={onCTA}
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold"
+                  style={{ background: `${color}12`, color, border: `1px solid ${color}30`, cursor: "pointer" }}
+                  whileHover={{ scale: 1.06, boxShadow: `0 0 22px ${color}28`, borderColor: `${color}65` }}
+                  whileTap={{ scale: 0.95 }}
+                  transition={{ type: "spring", stiffness: 380, damping: 22 }}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {label}
+                </motion.button>
+              ))}
+            </motion.div>
+
+            {/* CTA link */}
+            <motion.button
+              onClick={onCTA}
+              className="flex items-center gap-2 mt-8 text-sm font-semibold"
+              style={{ color: "#22c55e", background: "none", border: "none", cursor: "pointer", padding: 0 }}
+              initial={{ opacity: 0 }}
+              animate={inView ? { opacity: 1 } : {}}
+              transition={{ duration: 0.5, delay: 0.52 }}
+              whileHover={{ x: 4 }}
+            >
+              Try WinWi AI after signing up <ArrowRight className="w-4 h-4" />
+            </motion.button>
+          </motion.div>
+
+          {/* ── Right: animated orb ── */}
+          <motion.div
+            initial={{ opacity: 0, x: 36 }}
+            animate={inView ? { opacity: 1, x: 0 } : {}}
+            transition={{ duration: 0.7, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+            className="flex items-center justify-center"
+          >
+            <AIOrb inView={inView} />
+          </motion.div>
+
+        </div>
       </div>
     </section>
   );
@@ -999,6 +1315,9 @@ export default function LandingPage() {
 
       {/* Features Section — scroll-triggered */}
       <FeaturesSection onCTA={openRegister} />
+
+      {/* WinWi AI */}
+      <WinWiAISection onCTA={openRegister} />
 
       {/* About Us */}
       <AboutSection />
