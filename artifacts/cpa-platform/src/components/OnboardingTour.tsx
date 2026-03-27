@@ -13,30 +13,33 @@ const SECTIONS = [
     Icon: Gift,
     color: "#f97316",
     glow: "rgba(249,115,22,0.65)",
-    glowDim: "rgba(249,115,22,0.2)",
+    glowDim: "rgba(249,115,22,0.22)",
     title: "Earn Rewards",
     badge: "🔥",
     desc: "Complete offers, surveys, and tasks from our premium offerwall partners. Real cash credited instantly to your balance.",
+    chips: ["8 offerwalls", "Instant credit", "High payouts"],
   },
   {
     id: "cashout",
     Icon: CreditCard,
     color: "#10b981",
     glow: "rgba(16,185,129,0.65)",
-    glowDim: "rgba(16,185,129,0.2)",
+    glowDim: "rgba(16,185,129,0.22)",
     title: "Cashout",
     badge: "💸",
-    desc: "Withdraw to PayPal, Crypto wallets, or Gift Cards. Fast, secure, starting from just $5.",
+    desc: "Withdraw to PayPal, Crypto wallets, or Gift Cards. Fast, secure, and starting from just $5.",
+    chips: ["PayPal", "Crypto", "Gift Cards"],
   },
   {
     id: "profile",
     Icon: User,
     color: "#3b82f6",
     glow: "rgba(59,130,246,0.65)",
-    glowDim: "rgba(59,130,246,0.2)",
+    glowDim: "rgba(59,130,246,0.22)",
     title: "Your Profile",
     badge: "👤",
-    desc: "Track achievements, manage settings, and personalize your WinWi experience.",
+    desc: "Track achievements, manage settings, and personalize your entire WinWi experience.",
+    chips: ["Stats", "Settings", "Achievements"],
   },
 ] as const;
 
@@ -265,7 +268,7 @@ function NavRing({ rect, color, glow }: { rect: DOMRect; color: string; glow: st
   );
 }
 
-// ─── Section tooltip card ─────────────────────────────────────────────────────
+// ─── Section tooltip card — premium redesign ──────────────────────────────────
 function SectionCard({ section, rect, index, total, onNext, onSkip }: {
   section: typeof SECTIONS[number];
   rect: DOMRect | null;
@@ -273,112 +276,251 @@ function SectionCard({ section, rect, index, total, onNext, onSkip }: {
   onNext: () => void; onSkip: () => void;
 }) {
   const isLast = index === total - 1;
-
-  // On desktop: float to the right of the sidebar (sidebar is 256px wide)
-  // On mobile / rect null: center on screen
   const sidebarW = 272;
-  const cardW = 310;
+  const cardW = 320;
   let left: number;
   let top: number;
 
   if (rect && rect.width > 0 && window.innerWidth >= 1024) {
-    // Desktop: position card to the right of the sidebar, vertically centred on the item
     left = sidebarW + 20;
-    top  = Math.max(80, Math.min(rect.top + rect.height / 2 - 90, window.innerHeight - 260));
+    top  = Math.max(80, Math.min(rect.top + rect.height / 2 - 140, window.innerHeight - 340));
   } else {
-    // Mobile: centre horizontally
-    left = Math.max(16, (window.innerWidth - cardW) / 2);
-    // If the highlighted element is in the bottom nav (rect near bottom), float card
-    // in the upper third of the screen so it doesn't overlap the ring
+    left = Math.max(14, (window.innerWidth - cardW) / 2);
     if (rect && rect.top > window.innerHeight * 0.6) {
-      top = Math.max(80, Math.round(window.innerHeight * 0.22));
+      top = Math.max(80, Math.round(window.innerHeight * 0.14));
     } else {
-      top = Math.max(80, window.innerHeight / 2 - 130);
+      top = Math.max(80, window.innerHeight / 2 - 160);
     }
   }
 
   return (
     <motion.div
       key={section.id}
-      initial={{ opacity: 0, x: -18, scale: 0.94 }}
-      animate={{ opacity: 1, x: 0, scale: 1 }}
-      exit={{ opacity: 0, x: -14, scale: 0.94 }}
-      transition={{ type: "spring", stiffness: 440, damping: 28 }}
-      style={{
-        position: "fixed", top, left, width: cardW, zIndex: 170,
-        background: "rgba(7,13,26,0.97)",
-        border: `1px solid ${section.color}45`,
-        borderRadius: 22, padding: "20px 22px",
-        boxShadow: `0 28px 64px rgba(0,0,0,0.7), 0 0 0 1px ${section.color}18, 0 0 48px ${section.glowDim}`,
-        backdropFilter: "blur(28px)",
-      }}
+      initial={{ opacity: 0, y: 22, scale: 0.92 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: -14, scale: 0.94 }}
+      transition={{ type: "spring", stiffness: 380, damping: 26 }}
+      style={{ position: "fixed", top, left, width: cardW, zIndex: 170 }}
     >
-      {/* Header row */}
-      <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 14 }}>
+      {/* Animated glow border layer */}
+      <motion.div
+        style={{
+          position: "absolute", inset: -1.5, borderRadius: 28, zIndex: 0,
+          background: `conic-gradient(from 0deg, ${section.color}80, transparent 40%, ${section.color}50, transparent 70%, ${section.color}80)`,
+        }}
+        animate={{ rotate: 360 }}
+        transition={{ duration: 7, repeat: Infinity, ease: "linear" }}
+      />
+
+      {/* Card body */}
+      <div style={{
+        position: "relative", zIndex: 1, borderRadius: 27, overflow: "hidden",
+        background: "linear-gradient(160deg, rgba(8,14,28,0.99) 0%, rgba(5,9,20,0.99) 100%)",
+        boxShadow: `0 32px 80px rgba(0,0,0,0.75), 0 0 60px ${section.glowDim}, inset 0 1px 0 rgba(255,255,255,0.06)`,
+        backdropFilter: "blur(32px)",
+      }}>
+
+        {/* Shimmer sweep */}
         <motion.div
-          initial={{ scale: 0, rotate: -45 }}
-          animate={{ scale: 1, rotate: 0 }}
-          transition={{ type: "spring", stiffness: 380, damping: 20, delay: 0.1 }}
           style={{
-            width: 40, height: 40, borderRadius: 13, flexShrink: 0,
-            display: "flex", alignItems: "center", justifyContent: "center",
-            background: `linear-gradient(135deg, ${section.color}28, ${section.color}0d)`,
-            border: `1px solid ${section.color}40`,
-            boxShadow: `0 0 20px ${section.glowDim}`,
+            position: "absolute", top: 0, width: 80, height: "100%", zIndex: 0,
+            background: `linear-gradient(90deg, transparent, ${section.color}14, transparent)`,
+            transform: "skewX(-18deg)",
+            pointerEvents: "none",
           }}
-        >
-          <section.Icon style={{ width: 17, height: 17, color: section.color }} />
-        </motion.div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-            <span style={{ fontWeight: 700, fontSize: 14, color: "white", letterSpacing: "-0.015em" }}>
-              {section.title}
-            </span>
-            <span style={{ fontSize: 15 }}>{section.badge}</span>
+          initial={{ left: "-20%" }}
+          animate={{ left: "130%" }}
+          transition={{ duration: 2.8, repeat: Infinity, repeatDelay: 3.5, ease: "easeInOut" }}
+        />
+
+        {/* Ambient inner glow at top */}
+        <div style={{
+          position: "absolute", top: -40, left: "50%", transform: "translateX(-50%)",
+          width: 200, height: 200, borderRadius: "50%",
+          background: `radial-gradient(circle, ${section.color}18 0%, transparent 70%)`,
+          pointerEvents: "none",
+        }} />
+
+        <div style={{ padding: "26px 24px 22px", position: "relative", zIndex: 1 }}>
+
+          {/* ── Hero icon area ── */}
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 20 }}>
+
+            {/* Step label */}
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.05 }}
+              style={{
+                fontSize: 10, fontWeight: 800, letterSpacing: "0.13em",
+                color: section.color, textTransform: "uppercase", marginBottom: 14,
+                padding: "3px 10px", borderRadius: 20,
+                background: `${section.color}15`, border: `1px solid ${section.color}30`,
+              }}
+            >
+              Step {index + 1} of {total}
+            </motion.div>
+
+            {/* Large animated icon */}
+            <div style={{ position: "relative", marginBottom: 16 }}>
+              {/* Outer pulse rings */}
+              {[0, 1].map((i) => (
+                <motion.div
+                  key={i}
+                  style={{
+                    position: "absolute",
+                    inset: -(16 + i * 14),
+                    borderRadius: "50%",
+                    border: `1px solid ${section.color}${i === 0 ? "38" : "18"}`,
+                    pointerEvents: "none",
+                  }}
+                  animate={{ scale: [1, 1.08, 1], opacity: [0.7, 0.2, 0.7] }}
+                  transition={{ duration: 2.2 + i * 0.9, repeat: Infinity, delay: i * 0.6 }}
+                />
+              ))}
+
+              {/* Icon container */}
+              <motion.div
+                initial={{ scale: 0.4, rotate: -30, opacity: 0 }}
+                animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                transition={{ type: "spring", stiffness: 360, damping: 20, delay: 0.08 }}
+                style={{
+                  width: 72, height: 72, borderRadius: 22,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  background: `radial-gradient(circle at 35% 30%, ${section.color}35, ${section.color}12)`,
+                  border: `1.5px solid ${section.color}55`,
+                  boxShadow: `0 0 0 8px ${section.color}0a, 0 0 40px ${section.glowDim}, 0 8px 24px rgba(0,0,0,0.4)`,
+                }}
+              >
+                <section.Icon style={{ width: 32, height: 32, color: section.color, filter: `drop-shadow(0 0 8px ${section.color})` }} />
+              </motion.div>
+            </div>
+
+            {/* Title */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.14 }}
+              style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}
+            >
+              <span style={{ fontWeight: 800, fontSize: 20, color: "white", letterSpacing: "-0.02em" }}>
+                {section.title}
+              </span>
+              <span style={{ fontSize: 18 }}>{section.badge}</span>
+            </motion.div>
+
+            {/* Description */}
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.2 }}
+              style={{ fontSize: 13, color: "rgba(255,255,255,0.52)", lineHeight: 1.75, margin: 0, textAlign: "center" }}
+            >
+              {section.desc}
+            </motion.p>
           </div>
-          <p style={{ fontSize: 12.5, color: "rgba(255,255,255,0.5)", lineHeight: 1.6, margin: 0 }}>
-            {section.desc}
-          </p>
-        </div>
-      </div>
 
-      {/* Divider */}
-      <div style={{ height: 1, background: `linear-gradient(90deg, ${section.color}30, transparent)`, marginBottom: 14 }} />
+          {/* Feature chips */}
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.28 }}
+            style={{ display: "flex", justifyContent: "center", gap: 7, marginBottom: 20, flexWrap: "wrap" }}
+          >
+            {section.chips.map((chip, i) => (
+              <motion.span
+                key={chip}
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.3 + i * 0.07, type: "spring", stiffness: 380, damping: 22 }}
+                style={{
+                  fontSize: 11, fontWeight: 700, padding: "4px 11px", borderRadius: 20,
+                  background: `${section.color}14`,
+                  border: `1px solid ${section.color}32`,
+                  color: section.color,
+                  letterSpacing: "0.01em",
+                }}
+              >
+                ✦ {chip}
+              </motion.span>
+            ))}
+          </motion.div>
 
-      {/* Footer: dots + buttons */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          {Array.from({ length: total }, (_, i) => (
-            <motion.div key={i}
-              animate={{ width: i === index ? 22 : 7, background: i === index ? section.color : "rgba(255,255,255,0.18)" }}
-              transition={{ duration: 0.3 }}
-              style={{ height: 6, borderRadius: 3 }}
-            />
-          ))}
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <button
-            onClick={onSkip}
-            style={{ fontSize: 11.5, color: "rgba(255,255,255,0.28)", padding: "4px 8px", cursor: "pointer", background: "none", border: "none" }}
+          {/* Divider */}
+          <div style={{ height: 1, background: `linear-gradient(90deg, transparent, ${section.color}35, transparent)`, marginBottom: 18 }} />
+
+          {/* Footer: progress + buttons */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+
+            {/* Progress pills */}
+            <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+              {Array.from({ length: total }, (_, i) => (
+                <motion.div
+                  key={i}
+                  animate={{
+                    width: i === index ? 26 : 6,
+                    background: i === index ? section.color : "rgba(255,255,255,0.14)",
+                    opacity: i < index ? 0.5 : 1,
+                  }}
+                  transition={{ duration: 0.32 }}
+                  style={{ height: 5, borderRadius: 3, boxShadow: i === index ? `0 0 8px ${section.color}80` : "none" }}
+                />
+              ))}
+            </div>
+
+            {/* Buttons */}
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <motion.button
+                onClick={onSkip}
+                whileHover={{ color: "rgba(255,255,255,0.5)" }}
+                style={{ fontSize: 11.5, color: "rgba(255,255,255,0.25)", padding: "4px 8px", cursor: "pointer", background: "none", border: "none", transition: "color 0.2s" }}
+              >
+                Skip
+              </motion.button>
+
+              <motion.button
+                onClick={onNext}
+                whileTap={{ scale: 0.93 }}
+                whileHover={{ scale: 1.05 }}
+                style={{
+                  position: "relative", overflow: "hidden",
+                  display: "flex", alignItems: "center", gap: 6,
+                  padding: "11px 22px", borderRadius: 50,
+                  background: `linear-gradient(135deg, ${section.color}, ${section.color}bb)`,
+                  color: "white", fontWeight: 800, fontSize: 13,
+                  border: "none", cursor: "pointer",
+                  boxShadow: `0 6px 22px ${section.glowDim}, 0 0 0 1px ${section.color}50`,
+                  letterSpacing: "-0.01em",
+                }}
+                transition={{ type: "spring", stiffness: 380, damping: 22 }}
+              >
+                {/* Button shimmer */}
+                <motion.div
+                  style={{
+                    position: "absolute", top: 0, width: 40, height: "100%",
+                    background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent)",
+                    transform: "skewX(-18deg)",
+                  }}
+                  initial={{ left: "-60%" }}
+                  animate={{ left: "150%" }}
+                  transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 2.5 }}
+                />
+                {isLast ? "Meet WinWi AI" : "Got it"}
+                <ChevronRight style={{ width: 15, height: 15 }} />
+              </motion.button>
+            </div>
+          </div>
+
+          {/* Tap hint */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.6 }}
+            style={{ textAlign: "center", marginTop: 12, fontSize: 10, color: "rgba(255,255,255,0.2)", letterSpacing: "0.05em" }}
           >
-            Skip
-          </button>
-          <motion.button
-            onClick={onNext}
-            whileTap={{ scale: 0.92 }}
-            whileHover={{ scale: 1.05, boxShadow: `0 6px 24px ${section.glowDim}` }}
-            style={{
-              display: "flex", alignItems: "center", gap: 6,
-              padding: "10px 20px", borderRadius: 13,
-              background: `linear-gradient(135deg, ${section.color}, ${section.color}cc)`,
-              color: "white", fontWeight: 700, fontSize: 13,
-              border: "none", cursor: "pointer",
-              boxShadow: `0 4px 18px ${section.glowDim}`,
-            }}
-          >
-            {isLast ? "Meet WinWi AI" : "Got it"}
-            <ChevronRight style={{ width: 14, height: 14 }} />
-          </motion.button>
+            tap anywhere to continue
+          </motion.div>
+
         </div>
       </div>
     </motion.div>
