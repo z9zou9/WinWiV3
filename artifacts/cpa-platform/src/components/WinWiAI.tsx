@@ -129,43 +129,127 @@ function scoreLabel(s: number) {
   return "High risk";
 }
 
-// ── Small animated ring (like the reference image) ───────────────────────────
+// ── Polished animated score ring ──────────────────────────────────────────────
 function MiniRing({ score }: { score: number }) {
-  const R = 26, SW = 4.5, SIZE = 62;
+  const R = 28, SW = 5, SIZE = 72;
   const circ = 2 * Math.PI * R;
   const cx = SIZE / 2, cy = SIZE / 2;
+
   const [displayed, setDisplayed] = useState(0);
+  const [fillOffset, setFillOffset] = useState(circ);
+  const [phase, setPhase] = useState<"idle" | "running" | "done">("idle");
 
   useEffect(() => {
-    const duration = 1300;
-    const start = performance.now();
+    setDisplayed(0);
+    setFillOffset(circ);
+    setPhase("idle");
+    const DURATION = 1600;
     let raf: number;
-    function tick(now: number) {
-      const p = Math.min((now - start) / duration, 1);
-      const ease = 1 - Math.pow(1 - p, 4);
-      setDisplayed(Math.round(ease * score));
-      if (p < 1) raf = requestAnimationFrame(tick);
-    }
-    const t = setTimeout(() => { raf = requestAnimationFrame(tick); }, 160);
-    return () => { clearTimeout(t); cancelAnimationFrame(raf); };
-  }, [score]);
+    const delay = setTimeout(() => {
+      setPhase("running");
+      const t0 = performance.now();
+      function tick(now: number) {
+        const p = Math.min((now - t0) / DURATION, 1);
+        // Ease-out expo: very fast start, gentle deceleration
+        const ease = p === 1 ? 1 : 1 - Math.pow(2, -10 * p);
+        const val = ease * score;
+        setDisplayed(Math.round(val));
+        setFillOffset(circ * (1 - val / 100));
+        if (p < 1) { raf = requestAnimationFrame(tick); }
+        else { setDisplayed(score); setFillOffset(circ * (1 - score / 100)); setPhase("done"); }
+      }
+      raf = requestAnimationFrame(tick);
+    }, 250);
+    return () => { clearTimeout(delay); cancelAnimationFrame(raf); };
+  }, [score, circ]);
 
   const col = scoreColor(displayed);
   const glow = scoreGlow(displayed);
-  const offset = circ * (1 - displayed / 100);
+
+  // Tip dot: position at the end of the arc
+  const arcAngle = (displayed / 100) * 2 * Math.PI - Math.PI / 2;
+  const dotX = cx + R * Math.cos(arcAngle);
+  const dotY = cy + R * Math.sin(arcAngle);
+
+  // Zone tick marks at 25% and 75% (in SVG rotated -90deg space)
+  const tick25Angle = 0.25 * 2 * Math.PI - Math.PI / 2;
+  const tick75Angle = 0.75 * 2 * Math.PI - Math.PI / 2;
 
   return (
-    <div className="relative flex items-center justify-center flex-shrink-0" style={{ width: SIZE, height: SIZE }}>
-      <svg width={SIZE} height={SIZE} style={{ transform: "rotate(-90deg)" }}>
-        <circle cx={cx} cy={cy} r={R} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth={SW} />
-        <circle cx={cx} cy={cy} r={R} fill="none" stroke={col} strokeWidth={SW} strokeLinecap="round"
-          strokeDasharray={`${circ} ${circ}`} strokeDashoffset={offset}
-          style={{ filter: `drop-shadow(0 0 4px ${glow})`, transition: "stroke 0.12s" }} />
+    <motion.div
+      className="relative flex items-center justify-center flex-shrink-0"
+      style={{ width: SIZE, height: SIZE }}
+      animate={phase === "done" ? { scale: [1, 1.06, 0.98, 1] } : {}}
+      transition={{ duration: 0.45, ease: "easeOut" }}
+    >
+      {/* Completion pulse ring */}
+      {phase === "done" && (
+        <motion.div className="absolute inset-0 rounded-full"
+          style={{ border: `2px solid ${col}` }}
+          initial={{ scale: 0.9, opacity: 0.8 }}
+          animate={{ scale: 1.5, opacity: 0 }}
+          transition={{ duration: 0.75, ease: "easeOut" }}
+        />
+      )}
+
+      <svg width={SIZE} height={SIZE} style={{ transform: "rotate(-90deg)", overflow: "visible" }}>
+        {/* Track ring */}
+        <circle cx={cx} cy={cy} r={R} fill="none"
+          stroke="rgba(255,255,255,0.06)" strokeWidth={SW} />
+
+        {/* Subtle zone coloring on track: green (0–25), yellow (25–75), red (75–100) */}
+        <circle cx={cx} cy={cy} r={R} fill="none"
+          stroke="rgba(52,211,153,0.13)" strokeWidth={SW} strokeLinecap="butt"
+          strokeDasharray={`${circ * 0.25} ${circ * 0.75}`} strokeDashoffset={0} />
+        <circle cx={cx} cy={cy} r={R} fill="none"
+          stroke="rgba(251,191,36,0.10)" strokeWidth={SW} strokeLinecap="butt"
+          strokeDasharray={`${circ * 0.50} ${circ * 0.50}`} strokeDashoffset={-circ * 0.25} />
+        <circle cx={cx} cy={cy} r={R} fill="none"
+          stroke="rgba(248,113,113,0.10)" strokeWidth={SW} strokeLinecap="butt"
+          strokeDasharray={`${circ * 0.25} ${circ * 0.75}`} strokeDashoffset={-circ * 0.75} />
+
+        {/* Zone tick marks at 25% and 75% */}
+        {[tick25Angle, tick75Angle].map((a, i) => (
+          <line key={i}
+            x1={cx + (R - SW / 2 - 1) * Math.cos(a)}
+            y1={cy + (R - SW / 2 - 1) * Math.sin(a)}
+            x2={cx + (R + SW / 2 + 1) * Math.cos(a)}
+            y2={cy + (R + SW / 2 + 1) * Math.sin(a)}
+            stroke="rgba(255,255,255,0.18)" strokeWidth={1.5} strokeLinecap="round" />
+        ))}
+
+        {/* Fill arc */}
+        <circle cx={cx} cy={cy} r={R} fill="none"
+          stroke={col} strokeWidth={SW} strokeLinecap="round"
+          strokeDasharray={`${circ} ${circ}`} strokeDashoffset={fillOffset}
+          style={{
+            filter: `drop-shadow(0 0 4px ${glow}) drop-shadow(0 0 8px ${glow})`,
+            transition: "stroke 0.18s ease",
+          }} />
+
+        {/* Glowing dot at arc tip — only visible when progress > 2% */}
+        {displayed > 2 && (
+          <circle cx={dotX} cy={dotY} r={SW / 2 + 0.5} fill={col}
+            style={{ filter: `drop-shadow(0 0 4px ${glow}) drop-shadow(0 0 8px ${col})` }} />
+        )}
       </svg>
-      <span className="absolute font-black tabular-nums" style={{ fontSize: 15, color: col, transition: "color 0.12s" }}>
-        {displayed}
-      </span>
-    </div>
+
+      {/* Center content */}
+      <div className="absolute flex flex-col items-center justify-center leading-none select-none">
+        <span className="font-black tabular-nums"
+          style={{
+            fontSize: 16,
+            color: col,
+            transition: "color 0.18s",
+            textShadow: phase === "done" ? `0 0 14px ${glow}` : "none",
+          }}>
+          {displayed}
+        </span>
+        <span className="font-bold tabular-nums" style={{ fontSize: 8, color: "rgba(255,255,255,0.28)", marginTop: 1 }}>
+          /100
+        </span>
+      </div>
+    </motion.div>
   );
 }
 
@@ -245,12 +329,9 @@ function IpCheckCard({ data }: { data: IpCheckData }) {
           <p className="text-[13px] font-black" style={{ color: vpnOk ? "#34d399" : "#f87171" }}>{data.vpnStatus}</p>
         </div>
 
-        {/* Score */}
-        <div className="flex items-center gap-2 ml-auto">
-          <div>
-            <p className="text-[8px] text-white/30 uppercase tracking-widest font-bold mb-1">Score</p>
-            <p className="text-[10px] text-white/30 font-medium">/100</p>
-          </div>
+        {/* Score ring */}
+        <div className="flex flex-col items-center gap-0.5 ml-auto">
+          <p className="text-[8px] text-white/30 uppercase tracking-widest font-bold">Risk Score</p>
           <MiniRing score={data.score} />
         </div>
       </div>
