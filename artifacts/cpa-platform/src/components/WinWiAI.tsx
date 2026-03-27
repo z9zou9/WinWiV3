@@ -1016,22 +1016,19 @@ export function WinWiAI() {
                               initial={{ opacity: 0, y: 18, scale: 0.94 }}
                               animate={{ opacity: 1, y: 0, scale: 1 }}
                               transition={{ delay: 0.22 + i * 0.055, type: "spring", stiffness: 520, damping: 26 }}
-                              whileTap={{ scale: 0.95 }}
-                              whileHover={{ scale: 1.02 }}
+                              whileHover={{ scale: 1.03, borderColor: "rgba(16,185,129,0.3)", background: "rgba(16,185,129,0.09)" }}
+                              whileTap={{ scale: 0.90, boxShadow: "0 0 20px rgba(16,185,129,0.35)", background: "rgba(16,185,129,0.18)" }}
                               onClick={() => { playClick(); sendMessage(a.msg); }}
                               disabled={loading}
-                              className="flex items-center gap-2 text-left px-3 py-2.5 rounded-xl transition-colors disabled:pointer-events-none"
-                              style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}
-                              onMouseEnter={e => {
-                                (e.currentTarget as HTMLElement).style.background = "rgba(16,185,129,0.08)";
-                                (e.currentTarget as HTMLElement).style.borderColor = "rgba(16,185,129,0.2)";
-                              }}
-                              onMouseLeave={e => {
-                                (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.04)";
-                                (e.currentTarget as HTMLElement).style.borderColor = "rgba(255,255,255,0.07)";
-                              }}
+                              className="flex items-center gap-2 text-left px-3 py-2.5 rounded-xl disabled:pointer-events-none"
+                              style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)", transition: "color 0.15s" }}
                             >
-                              <span className="text-[15px] flex-shrink-0">{a.icon}</span>
+                              <motion.span
+                                className="text-[15px] flex-shrink-0"
+                                whileTap={{ rotate: [0, -15, 12, 0], scale: [1, 1.3, 1] }}
+                                transition={{ duration: 0.3 }}>
+                                {a.icon}
+                              </motion.span>
                               <span className="text-[11px] text-white/65 leading-tight">{a.label}</span>
                             </motion.button>
                           ))}
@@ -1085,28 +1082,33 @@ export function WinWiAI() {
                     </PressButton>
                   </motion.div>
 
-                  {/* Return button — always visible, centered below input */}
-                  <div className="flex justify-center mt-2 mb-0.5">
-                    <motion.button
-                      onClick={() => { if (input.trim() && !loading) { playClick(); sendMessage(input); } }}
-                      whileTap={input.trim() && !loading ? { scale: 0.93, y: 1 } : {}}
-                      whileHover={input.trim() && !loading ? { scale: 1.04 } : {}}
-                      className="flex items-center gap-1.5 px-6 py-2 rounded-2xl text-[12px] font-semibold tracking-wide transition-all"
-                      style={{
-                        background: input.trim() && !loading
-                          ? "linear-gradient(135deg, rgba(16,185,129,0.22), rgba(13,148,136,0.15))"
-                          : "rgba(255,255,255,0.05)",
-                        border: input.trim() && !loading
-                          ? "1px solid rgba(16,185,129,0.4)"
-                          : "1px solid rgba(255,255,255,0.1)",
-                        color: input.trim() && !loading ? "#34d399" : "rgba(255,255,255,0.4)",
-                        boxShadow: input.trim() && !loading ? "0 0 16px rgba(16,185,129,0.15)" : "none",
-                        cursor: input.trim() && !loading ? "pointer" : "default",
-                      }}>
-                      <CornerDownLeft className="w-3.5 h-3.5" />
-                      Return
-                    </motion.button>
-                  </div>
+                  {/* Return button — slides up when user types, hidden otherwise */}
+                  <AnimatePresence>
+                    {input.trim() && (
+                      <motion.div
+                        key="return-btn"
+                        initial={{ opacity: 0, y: 8, height: 0 }}
+                        animate={{ opacity: 1, y: 0, height: "auto" }}
+                        exit={{ opacity: 0, y: 6, height: 0 }}
+                        transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                        className="flex justify-center mt-2 overflow-hidden">
+                        <motion.button
+                          onClick={() => { playClick(); sendMessage(input); }}
+                          whileTap={{ scale: 0.91, y: 2 }}
+                          whileHover={{ scale: 1.05, boxShadow: "0 0 24px rgba(16,185,129,0.25)" }}
+                          className="flex items-center gap-2 px-7 py-2 rounded-2xl text-[12px] font-bold tracking-wide"
+                          style={{
+                            background: "linear-gradient(135deg, rgba(16,185,129,0.25), rgba(13,148,136,0.18))",
+                            border: "1px solid rgba(16,185,129,0.45)",
+                            color: "#34d399",
+                            boxShadow: "0 0 16px rgba(16,185,129,0.15)",
+                          }}>
+                          <CornerDownLeft className="w-3.5 h-3.5" />
+                          Return ↵
+                        </motion.button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               </div>
             </motion.div>
