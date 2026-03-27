@@ -681,24 +681,24 @@ function PartnerTile({ partner, userId, delay, configured }: { partner: Offerwal
             <div
               className="flex-1 flex flex-col items-center py-2 rounded-2xl transition-colors duration-200"
               style={{
-                background: hovered ? `${partner.accentColor}20` : `${partner.accentColor}10`,
-                border: `1px solid ${partner.accentColor}${hovered ? "40" : "25"}`,
+                background: hovered ? `${partner.accentColor}40` : `${partner.accentColor}28`,
+                border: `1.5px solid ${partner.accentColor}${hovered ? "99" : "66"}`,
               }}
             >
               <Gift className="w-3.5 h-3.5 mb-0.5" style={{ color: partner.accentColor }} />
-              <p className="font-bold text-xs text-white">{partner.offerCount}</p>
-              <p className="text-[9px] text-muted-foreground uppercase tracking-wide">Offers</p>
+              <p className="font-bold text-xs text-white drop-shadow-sm">{partner.offerCount}</p>
+              <p className="text-[9px] uppercase tracking-wide font-semibold" style={{ color: partner.accentColor + "cc" }}>Offers</p>
             </div>
             <div
               className="flex-1 flex flex-col items-center py-2 rounded-2xl transition-colors duration-200"
               style={{
-                background: hovered ? `${partner.accentColor}20` : `${partner.accentColor}10`,
-                border: `1px solid ${partner.accentColor}${hovered ? "40" : "25"}`,
+                background: hovered ? `${partner.accentColor}40` : `${partner.accentColor}28`,
+                border: `1.5px solid ${partner.accentColor}${hovered ? "99" : "66"}`,
               }}
             >
               <TrendingUp className="w-3.5 h-3.5 mb-0.5" style={{ color: partner.accentColor }} />
-              <p className="font-bold text-xs text-white">{partner.avgPayout}</p>
-              <p className="text-[9px] text-muted-foreground uppercase tracking-wide">Avg Pay</p>
+              <p className="font-bold text-xs text-white drop-shadow-sm">{partner.avgPayout}</p>
+              <p className="text-[9px] uppercase tracking-wide font-semibold" style={{ color: partner.accentColor + "cc" }}>Avg Pay</p>
             </div>
           </div>
 
