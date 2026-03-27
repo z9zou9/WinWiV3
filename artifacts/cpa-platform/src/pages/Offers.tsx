@@ -675,7 +675,6 @@ function PartnerTile({ partner, userId, delay, configured }: { partner: Offerwal
         <div className="relative z-10 w-full space-y-2.5">
           <div>
             <p className="font-display font-black text-lg text-white leading-tight">{partner.name}</p>
-            <p className="text-[11px] font-medium mt-0.5" style={{ color: partner.accentColor + "cc" }}>{partner.tagline}</p>
           </div>
 
           <div className="flex gap-2">
