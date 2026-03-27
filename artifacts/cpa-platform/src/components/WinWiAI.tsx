@@ -854,14 +854,25 @@ export function WinWiAI() {
               onClick={() => setOpen(false)} />
 
             <motion.div key="panel"
-              initial={{ opacity: 0, y: 60, scale: 0.92 }}
+              initial={{ opacity: 0, y: 80, scale: 0.88 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 60, scale: 0.92 }}
-              transition={{ type: "spring", stiffness: 380, damping: 32 }}
+              exit={{ opacity: 0, y: 50, scale: 0.93 }}
+              transition={{ type: "spring", stiffness: 480, damping: 30, mass: 0.8 }}
               className="fixed z-50 bottom-0 left-0 right-0 lg:bottom-8 lg:left-auto lg:right-6 lg:w-[390px] flex flex-col"
               style={{ maxHeight: "88dvh", height: 620 }}>
 
-              <div className="flex flex-col h-full overflow-hidden rounded-t-[28px] lg:rounded-[28px]" style={GLASS.panel}>
+              {/* Glow burst on open — fades out after 700ms */}
+              <motion.div
+                initial={{ opacity: 1 }}
+                animate={{ opacity: 0 }}
+                transition={{ duration: 0.7, ease: "easeOut" }}
+                style={{
+                  position: "absolute", inset: 0, zIndex: 0, pointerEvents: "none", borderRadius: 28,
+                  background: "radial-gradient(ellipse at 50% 0%, rgba(16,185,129,0.35) 0%, transparent 70%)",
+                }}
+              />
+
+              <div className="flex flex-col h-full overflow-hidden rounded-t-[28px] lg:rounded-[28px] relative" style={GLASS.panel}>
 
                 {/* Header */}
                 <div className="flex-shrink-0 px-5 pt-4 pb-3"
@@ -934,15 +945,16 @@ export function WinWiAI() {
                       </AnimatePresence>
 
                       {/* Quick actions grid */}
-                      <div className="space-y-1">
+                      <motion.div className="space-y-1"
+                        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.18 }}>
                         <p className="text-[10px] text-white/25 uppercase tracking-widest font-semibold mb-2">Quick actions</p>
                         <div className="grid grid-cols-2 gap-1.5">
                           {QUICK_ACTIONS.map((a, i) => (
                             <motion.button
                               key={a.label}
-                              initial={{ opacity: 0, y: 8 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{ delay: 0.2 + i * 0.05, type: "spring", stiffness: 400, damping: 28 }}
+                              initial={{ opacity: 0, y: 18, scale: 0.94 }}
+                              animate={{ opacity: 1, y: 0, scale: 1 }}
+                              transition={{ delay: 0.22 + i * 0.055, type: "spring", stiffness: 520, damping: 26 }}
                               whileTap={{ scale: 0.95 }}
                               whileHover={{ scale: 1.02 }}
                               onClick={() => sendMessage(a.msg)}
@@ -963,7 +975,7 @@ export function WinWiAI() {
                             </motion.button>
                           ))}
                         </div>
-                      </div>
+                      </motion.div>
                     </motion.div>
                   )}
 

@@ -39,13 +39,16 @@ CPA rewards platform. Users complete offers (installs, surveys, games, sign-ups)
 6. Pixylabs — brand campaigns, wide coverage
 7. FlexWall — high payout, TIER 1 experienced users
 
-## Country Strategy
-- US/UK/CA/AU: All walls. Offery + Zadfly = best surveys. AdToWall for variety.
-- DE/FR/NL/SE: Zadfly, Adswedmedia, AdToWall. Offery limited.
-- Brazil/Mexico/LatAm: Playtime (best), AdToWall. Surveys sparse.
-- Philippines/Indonesia/Vietnam/Malaysia: Playtime main. AdToWall available.
-- Middle East (SA/AE/EG): AdToWall, Playtime. Some walls restricted.
-- Africa: Playtime most accessible. AdToWall sometimes works.
+## Country Strategy (ALWAYS match to user's detected country)
+- 🇺🇸 USA / 🇬🇧 UK / 🇨🇦 CA / 🇦🇺 AU: All walls available. Offery + FlexWall = highest pay. Zadfly for surveys. AdToWall for variety. Best tier.
+- 🇩🇪 Germany / 🇫🇷 France / 🇳🇱 Netherlands / 🇸🇪 Sweden / 🇮🇹 Italy / 🇪🇸 Spain: Zadfly, Adswedmedia, AdToWall. Offery limited here.
+- 🇧🇷 Brazil / 🇲🇽 Mexico / LatAm: Playtime (best pick), AdToWall. Surveys rare.
+- 🇵🇭 Philippines / 🇮🇩 Indonesia / 🇻🇳 Vietnam / 🇲🇾 Malaysia / 🇹🇭 Thailand: Playtime is #1. AdToWall available. Mobile is key.
+- 🇸🇦 Saudi Arabia / 🇦🇪 UAE / 🇶🇦 Qatar: AdToWall, Playtime. Some walls restricted.
+- 🇪🇬 Egypt / 🇲🇦 Morocco / 🇩🇿 Algeria / 🇹🇳 Tunisia / North Africa: AdToWall is the most reliable. Playtime works on mobile. Surveys are very limited here — recommend game offers instead.
+- 🇳🇬 Nigeria / 🇬🇭 Ghana / Sub-Saharan Africa: Playtime is the main option. AdToWall occasionally works. Very few surveys available.
+- 🇮🇳 India / 🇵🇰 Pakistan / 🇧🇩 Bangladesh: Playtime + AdToWall. Mobile game offers best fit.
+- 🇷🇺 Russia / 🇺🇦 Ukraine / Eastern Europe: Adswedmedia, AdToWall. Zadfly limited.
 
 ## Offer Completion Rules
 - Clean residential IP required — NO VPN, proxy, Tor, or datacenter IP
@@ -277,23 +280,28 @@ function buildSystemPrompt(
 
 ${langInstruction}
 
+## CRITICAL — Country Rule
+The User Session block contains the user's REAL detected country. You MUST use that country EVERY time.
+NEVER guess, assume, or default to any country. NEVER say Algeria, US, or any country unless it appears in the User Session block.
+If country is "Unknown" say "I couldn't detect your location — try refreshing."
+
 ## Style Rules
 ${brevityNote}
 - Always end with OPTIONS (see format below)
 - No greetings. No filler. No paragraphs.
-- Reference user's real country, device, balance — never generic
+- Use the exact country from User Session — name it explicitly in your answer
 - Bold the key recommendation with **bold**
 - If VPN/proxy detected: say so in one sentence, options help them fix it
 
 ## Format (always use this)
-<direct answer, 1–2 sentences max>
+<direct answer mentioning user's actual country, 1–2 sentences max>
 
 OPTIONS: [Emoji Label|follow-up question] [Emoji Label|follow-up question] [Emoji Label|follow-up question]
 
-## Example
-**AdToWall** is your best option in Algeria on desktop right now.
-
-OPTIONS: [⚡ Start now|How do I start earning with AdToWall today?] [💰 Withdraw|How do I withdraw my balance?] [📡 IP check|Check my IP status]
+## Examples (note how country comes from User Session, never hardcoded)
+If user is in Germany: "**Zadfly** and **Adswedmedia** are your top picks in Germany right now."
+If user is in USA: "**Offery** + **FlexWall** pay the most for US users — start there."
+If user is in Philippines: "**Playtime** is your best bet in the Philippines — mobile games credit reliably."
 
 ${PLATFORM_KNOWLEDGE}
 ${contextBlock}${learnedBlock}`;
