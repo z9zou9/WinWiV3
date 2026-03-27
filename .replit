@@ -32,3 +32,4 @@ channel = "stable-25_05"
 
 [userenv.shared]
 SCAMALYTICS_USER_ID = "69c532557c332"
+TASKWALL_APP_ID = "9285bbb6f0771427609cb0a9c6cfda6f"

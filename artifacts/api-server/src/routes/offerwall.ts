@@ -130,6 +130,7 @@ router.get("/offerwall/status", (_req: Request, res: Response) => {
     zadfly: !!process.env.ZADFLY_API_KEY,
     offery: !!process.env.OFFERY_APP_ID,
     pixylabs: !!process.env.PIXYLABS_APP_ID,
+    taskwall: !!process.env.TASKWALL_APP_ID,
   });
 });
 
@@ -1298,6 +1299,126 @@ const adswedmediaHandler = async (req: Request, res: Response) => {
 
 router.get("/postback/adswedmedia", adswedmediaHandler);
 router.post("/postback/adswedmedia", adswedmediaHandler);
+
+// ── Taskwall URL ──────────────────────────────────────────────────────────────
+router.get("/offerwall/taskwall-url", (req: Request, res: Response) => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  const appId = process.env.TASKWALL_APP_ID;
+  if (!appId) {
+    res.status(503).json({ error: "Taskwall not configured" });
+    return;
+  }
+
+  const userId = encodeURIComponent(req.user.id);
+  const url = `https://wall.taskwall.io/?app_id=${appId}&userid=${userId}`;
+  res.json({ url });
+});
+
+// ── Taskwall postback ─────────────────────────────────────────────────────────
+// Taskwall sends GET with: userid, payout, offer_name, offer_id, user_amount,
+// ip_address, currency_name, date, password, app_name
+const taskwallHandler = async (req: Request, res: Response) => {
+  const raw = { ...req.query, ...req.body } as Record<string, string>;
+  logger.info({ method: req.method, query: req.query, body: req.body }, "Taskwall postback raw input");
+
+  const user_id = p(raw, "userid") ?? p(raw, "user_id");
+  const payout = p(raw, "payout");
+  const offer_name = p(raw, "offer_name");
+  const offer_id = p(raw, "offer_id");
+  const user_amount = p(raw, "user_amount");
+  const ip_address = p(raw, "ip_address");
+  const currency_name = p(raw, "currency_name");
+  const date = p(raw, "date");
+
+  if (!user_id || !payout) {
+    logger.warn({ raw }, "Taskwall postback: missing required parameters");
+    res.status(400).json({ success: false, message: "Missing required parameters: userid, payout" });
+    return;
+  }
+
+  const rawPayout = parseFloat(payout);
+  if (isNaN(rawPayout) || rawPayout <= 0) {
+    res.status(400).json({ success: false, message: "Invalid payout amount" });
+    return;
+  }
+
+  const [rateRow] = await db
+    .select()
+    .from(platformSettingsTable)
+    .where(eq(platformSettingsTable.key, "offerwall_rates"));
+  const rates = (rateRow?.value ?? {}) as Record<string, number>;
+  const rate = typeof rates["taskwall"] === "number" ? rates["taskwall"] : 100;
+  const payoutAmount = parseFloat((rawPayout * rate / 100).toFixed(4));
+
+  const clickId = `tw_${offer_id ?? user_id}_${date ?? Date.now()}`;
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select({ id: conversionsTable.id })
+        .from(conversionsTable)
+        .where(eq(conversionsTable.clickId, clickId));
+      if (existing) return { duplicate: true };
+
+      const [profile] = await tx
+        .select({ userId: userProfilesTable.userId, status: userProfilesTable.status })
+        .from(userProfilesTable)
+        .where(eq(userProfilesTable.userId, user_id));
+      if (!profile) return { notFound: true };
+      if (profile.status === "banned") return { banned: true };
+
+      await tx.insert(conversionsTable).values({
+        clickId,
+        userId: user_id,
+        offerId: null,
+        amount: String(payoutAmount),
+        status: "completed",
+        postbackData: { source: "taskwall", offer_id, offer_name, user_amount, ip_address, currency_name, date },
+      }).onConflictDoNothing();
+
+      await tx.update(userProfilesTable).set({
+        balance: sql`${userProfilesTable.balance} + ${payoutAmount}`,
+        totalEarned: sql`${userProfilesTable.totalEarned} + ${payoutAmount}`,
+      }).where(eq(userProfilesTable.userId, user_id));
+
+      await tx.insert(notificationsTable).values({
+        userId: user_id,
+        title: "Offer Completed!",
+        message: `You earned $${payoutAmount.toFixed(2)} from "${offer_name ?? "a Taskwall offer"}"`,
+        type: "success",
+      });
+
+      return { success: true, payoutAmount };
+    });
+
+    if ("duplicate" in result && result.duplicate) {
+      logger.info({ clickId }, "Taskwall duplicate conversion");
+      res.json({ success: true, message: "Already processed" });
+      return;
+    }
+    if ("notFound" in result && result.notFound) {
+      res.status(404).json({ success: false, message: "User not found" });
+      return;
+    }
+    if ("banned" in result && result.banned) {
+      res.json({ success: true, message: "Processed" });
+      return;
+    }
+
+    logger.info({ user_id, payoutAmount, offer_id, offer_name }, "Taskwall conversion credited");
+    res.json({ success: true, message: "Conversion credited" });
+  } catch (err) {
+    logger.error({ err, user_id, offer_id }, "Taskwall postback error");
+    res.status(500).json({ success: false, message: "Internal error" });
+  }
+};
+
+router.get("/postback/taskwall", taskwallHandler);
+router.post("/postback/taskwall", taskwallHandler);
 
 // ── Dynamic / custom networks ────────────────────────────────────────────────
 

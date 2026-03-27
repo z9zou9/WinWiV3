@@ -14,7 +14,7 @@ import { useOfferwallOpen } from "@/contexts/OfferwallContext";
 import playtimeLogo from "@assets/logo_white_1774247093763.png";
 import zadflyLogo from "@assets/OfferwallFrameLogo1_1774306306631.png";
 
-type OfferwallStatus = { flexwall: boolean; playtime: boolean; adtowall: boolean; zadfly: boolean; offery: boolean; pixylabs: boolean; adswedmedia: boolean };
+type OfferwallStatus = { flexwall: boolean; playtime: boolean; adtowall: boolean; zadfly: boolean; offery: boolean; pixylabs: boolean; adswedmedia: boolean; taskwall: boolean };
 
 function useOfferwallStatus() {
   const [status, setStatus] = useState<OfferwallStatus | null>(null);
@@ -22,7 +22,7 @@ function useOfferwallStatus() {
     fetch(`${API_BASE}/offerwall/status`, { credentials: "include" })
       .then(r => r.json())
       .then((d: OfferwallStatus) => setStatus(d))
-      .catch(() => setStatus({ flexwall: false, playtime: false, adtowall: false, zadfly: false, offery: false, pixylabs: false, adswedmedia: false }));
+      .catch(() => setStatus({ flexwall: false, playtime: false, adtowall: false, zadfly: false, offery: false, pixylabs: false, adswedmedia: false, taskwall: false }));
   }, []);
   return status;
 }
@@ -932,6 +932,29 @@ function buildPartners(): OfferwallPartner[] {
       setupUrl: "https://flexwall.io",
       envKey: "FLEXWALL_API_KEY",
       statusKey: "flexwall" as const,
+    },
+    {
+      id: "taskwall",
+      name: "Taskwall",
+      tagline: "Complete tasks & earn big",
+      accentColor: "#3b82f6",
+      glowColor: "rgba(59,130,246,0.32)",
+      badgeLabel: "New",
+      badgeBg: "linear-gradient(135deg, #1d4ed8, #3b82f6)",
+      badgeText: "#fff",
+      offerCount: "200+",
+      avgPayout: "$4.00",
+      bgPattern: "linear-gradient(145deg, #02050f 0%, #071229 50%, #02050f 100%)",
+      logoNode: (
+        <div className="w-full h-full flex items-center justify-center rounded-lg overflow-hidden" style={{ background: "#0a1628" }}>
+          <img src={`${BASE}taskwall-logo.png`} alt="Taskwall" className="w-full h-full object-contain p-1.5" />
+        </div>
+      ),
+      embedUrl: undefined,
+      apiEndpoint: `${API_BASE}/offerwall/taskwall-url`,
+      setupUrl: "https://taskwall.io",
+      envKey: "TASKWALL_APP_ID",
+      statusKey: "taskwall" as const,
     },
   ];
 }
