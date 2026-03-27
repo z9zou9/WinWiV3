@@ -15,15 +15,15 @@ import { eq, desc, and, gte, sql } from "drizzle-orm";
 
 const router = Router();
 
-// ─── Llama API client (api.llama.com — OpenAI-compatible) ─────────────────────
-const llamaClient = new OpenAI({
-  baseURL: "https://api.llama.com/compat/v1/",
-  apiKey: process.env.LLAMA_API_KEY ?? "",
+// ─── Groq client (api.groq.com — OpenAI-compatible, fast Llama 4 inference) ───
+const groqClient = new OpenAI({
+  baseURL: "https://api.groq.com/openai/v1",
+  apiKey: process.env.GROQ_API_KEY ?? "",
 });
 
 // ─── Models ───────────────────────────────────────────────────────────────────
 const GEMINI_MODEL = "gemini-2.5-flash";
-const LLAMA_MODEL = "Llama-4-Maverick-17B-128E-Instruct-FP8";
+const LLAMA_MODEL = "meta-llama/llama-4-maverick-17b-128e-instruct";
 
 // ─── Static Platform Knowledge ────────────────────────────────────────────────
 const PLATFORM_KNOWLEDGE = `
@@ -392,7 +392,7 @@ router.post("/ai/chat", async (req: Request, res: Response) => {
           ...messages.map(m => ({ role: m.role as "user" | "assistant", content: m.content })),
         ];
 
-        const stream = await llamaClient.chat.completions.create({
+        const stream = await groqClient.chat.completions.create({
           model: LLAMA_MODEL,
           max_tokens: 400,
           messages: chatMessages,
