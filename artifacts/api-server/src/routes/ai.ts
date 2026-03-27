@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { ai } from "@workspace/integrations-gemini-ai";
-import { openrouter } from "@workspace/integrations-openrouter-ai";
+import OpenAI from "openai";
 import { logger } from "../lib/logger.js";
 import { db } from "@workspace/db";
 import {
@@ -15,9 +15,15 @@ import { eq, desc, and, gte, sql } from "drizzle-orm";
 
 const router = Router();
 
+// ─── Llama API client (api.llama.com — OpenAI-compatible) ─────────────────────
+const llamaClient = new OpenAI({
+  baseURL: "https://api.llama.com/compat/v1/",
+  apiKey: process.env.LLAMA_API_KEY ?? "",
+});
+
 // ─── Models ───────────────────────────────────────────────────────────────────
 const GEMINI_MODEL = "gemini-2.5-flash";
-const LLAMA_MODEL = "meta-llama/llama-4-maverick";
+const LLAMA_MODEL = "Llama-4-Maverick-17B-128E-Instruct-FP8";
 
 // ─── Static Platform Knowledge ────────────────────────────────────────────────
 const PLATFORM_KNOWLEDGE = `
@@ -386,7 +392,7 @@ router.post("/ai/chat", async (req: Request, res: Response) => {
           ...messages.map(m => ({ role: m.role as "user" | "assistant", content: m.content })),
         ];
 
-        const stream = await openrouter.chat.completions.create({
+        const stream = await llamaClient.chat.completions.create({
           model: LLAMA_MODEL,
           max_tokens: 400,
           messages: chatMessages,

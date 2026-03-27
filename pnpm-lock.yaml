@@ -205,6 +205,9 @@ importers:
       helmet:
         specifier: ^8.1.0
         version: 8.1.0
+      openai:
+        specifier: ^6.32.0
+        version: 6.32.0(ws@8.20.0)(zod@4.3.6)
       openid-client:
         specifier: ^6.8.2
         version: 6.8.2
