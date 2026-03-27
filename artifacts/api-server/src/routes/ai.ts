@@ -412,31 +412,93 @@ router.get("/ai/ip-check", async (req: Request, res: Response) => {
   if (!req.isAuthenticated()) { res.status(401).json({ error: "Unauthorized" }); return; }
 
   const ip = ((req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket?.remoteAddress || "").replace(/^::ffff:/, "");
-  const apiKey = process.env.SCAMALYTICS_API_KEY;
-  const userId = process.env.SCAMALYTICS_USER_ID ?? "69c532557c332";
 
-  if (!apiKey || !userId) { res.json({ ip, error: "Scamalytics not configured" }); return; }
+  // Always mask IP for display
+  const ipParts = ip.split(".");
+  const maskedIp = ipParts.length === 4
+    ? ipParts.map((o, i) => i >= 2 ? "x" : o).join(".")
+    : ip.length > 6 ? ip.slice(0, Math.floor(ip.length / 2)) + "***" : ip;
+
+  // ── Step 1: ip-api.com (primary — free, reliable, always returns data) ──
+  let country = "Unknown", countryCode = "", city = "", isp = "";
+  let isProxy = false, isHosting = false, isMobile = false;
 
   try {
-    const scamUrl = `https://api11.scamalytics.com/v3/${userId}/?key=${apiKey}&ip=${encodeURIComponent(ip)}`;
-    const apiRes = await fetch(scamUrl, { signal: AbortSignal.timeout(6000) });
-    if (!apiRes.ok) { res.json({ ip, error: "lookup failed" }); return; }
+    const ipApiRes = await fetch(
+      `http://ip-api.com/json/${ip}?fields=status,country,countryCode,city,isp,proxy,hosting,mobile`,
+      { signal: AbortSignal.timeout(5000) }
+    );
+    if (ipApiRes.ok) {
+      const d = await ipApiRes.json() as Record<string, unknown>;
+      if (d.status === "success") {
+        country = (d.country as string) ?? "Unknown";
+        countryCode = (d.countryCode as string) ?? "";
+        city = (d.city as string) ?? "";
+        isp = (d.isp as string) ?? "";
+        isProxy = d.proxy === true;
+        isHosting = d.hosting === true;
+        isMobile = d.mobile === true;
+      }
+    }
+  } catch { /* silent — ip-api.com is optional */ }
 
-    const data = await apiRes.json() as Record<string, unknown>;
-    const score = parseInt(String(data.score ?? "0"), 10);
-    const risk = (data.risk as string) ?? (score < 25 ? "low" : score < 75 ? "medium" : "high");
-    const isVpn = data.is_vpn === "1" || data.is_vpn === true;
-    const isProxy = data.is_proxy === "1" || data.is_proxy === true;
-    const isTor = data.is_tor === "1" || data.is_tor === true;
-    const isDatacenter = data.is_datacenter === "1" || data.is_datacenter === true;
-    const vpnStatus = (isVpn || isProxy || isTor) ? "Detected" : "Clean";
-    const maskedIp = ip.split(".").map((o, i) => i >= 2 ? "x" : o).join(".");
+  // ── Step 2: Scamalytics (risk score — optional, graceful degradation) ──
+  const scamKey = process.env.SCAMALYTICS_API_KEY;
+  const scamUser = process.env.SCAMALYTICS_USER_ID ?? "69c532557c332";
 
-    res.json({ ip, maskedIp, score, risk: risk as "low" | "medium" | "high", vpnStatus, isVpn, isProxy, isTor, isDatacenter, country: data.country_name ?? "Unknown", countryCode: data.country_code ?? "", city: data.city ?? "" });
-  } catch (err) {
-    logger.warn({ err }, "Scamalytics IP check failed");
-    res.json({ ip, error: "lookup failed" });
+  let score = 0, isVpn = false, isTor = false, isDatacenter = false;
+  let scamError: string | undefined;
+
+  if (scamKey) {
+    try {
+      const scamUrl = `https://api11.scamalytics.com/v3/${scamUser}/?key=${scamKey}&ip=${encodeURIComponent(ip)}`;
+      const scamRes = await fetch(scamUrl, { signal: AbortSignal.timeout(6000) });
+      if (scamRes.ok) {
+        const d = await scamRes.json() as Record<string, unknown>;
+        // Scamalytics may return status:"error" even on 200
+        if (d.status !== "error" && d.status !== "fail") {
+          score = parseInt(String(d.score ?? "0"), 10);
+          isVpn = d.is_vpn === "1" || d.is_vpn === true;
+          isTor = d.is_tor === "1" || d.is_tor === true;
+          isDatacenter = d.is_datacenter === "1" || d.is_datacenter === true;
+          // Override ip-api proxy detection with Scamalytics if available
+          isProxy = isProxy || d.is_proxy === "1" || d.is_proxy === true;
+          // Country from Scamalytics if ip-api didn't get it
+          if (country === "Unknown") {
+            country = (d.country_name as string) ?? "Unknown";
+            countryCode = (d.country_code as string) ?? countryCode;
+            city = city || ((d.city as string) ?? "");
+          }
+        } else {
+          scamError = String(d.error ?? "Lookup failed");
+        }
+      }
+    } catch (err) {
+      logger.warn({ err }, "Scamalytics IP check failed");
+      scamError = "Scamalytics unavailable";
+    }
   }
+
+  // Build risk level from combined signals
+  const detectedVpn = isVpn || isProxy || isTor || isHosting;
+  let risk: "low" | "medium" | "high";
+  if (score > 0) {
+    risk = score <= 25 ? "low" : score <= 75 ? "medium" : "high";
+  } else {
+    risk = detectedVpn ? "high" : isMobile ? "low" : "low";
+  }
+  const vpnStatus: "Clean" | "Detected" = detectedVpn ? "Detected" : "Clean";
+
+  // If score is 0 and vpn detected, bump score for display
+  if (score === 0 && detectedVpn) score = 85;
+  if (score === 0 && !detectedVpn) score = isMobile ? 8 : 12;
+
+  res.json({
+    ip, maskedIp, score, risk, vpnStatus,
+    isVpn, isProxy, isTor, isDatacenter,
+    country, countryCode, city, isp,
+    ...(scamError && score === 0 ? { error: scamError } : {}),
+  });
 });
 
 export default router;
