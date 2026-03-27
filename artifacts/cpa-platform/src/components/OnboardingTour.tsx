@@ -222,7 +222,7 @@ function CinematicText() {
   );
 }
 
-// ─── Section highlight ring (sits above sidebar z-index: 40) ─────────────────
+// ─── Section highlight ring (sits above sidebar z-40 AND bottom nav z-50) ────
 function NavRing({ rect, color, glow }: { rect: DOMRect; color: string; glow: string }) {
   const pad = 7;
   return (
@@ -238,7 +238,7 @@ function NavRing({ rect, color, glow }: { rect: DOMRect; color: string; glow: st
         borderRadius: 18, border: `2px solid ${color}`,
         boxShadow: `0 0 0 4px ${color}22, 0 0 32px ${glow}, 0 0 64px ${glow}`,
         pointerEvents: "none",
-        zIndex: 45,              // just above sidebar (z-index 40)
+        zIndex: 55,              // above sidebar (z-40) AND mobile bottom nav (z-50)
       }}
     >
       {/* Breathing inner fill */}
@@ -286,9 +286,15 @@ function SectionCard({ section, rect, index, total, onNext, onSkip }: {
     left = sidebarW + 20;
     top  = Math.max(80, Math.min(rect.top + rect.height / 2 - 90, window.innerHeight - 260));
   } else {
-    // Mobile / fallback: centre of screen
+    // Mobile: centre horizontally
     left = Math.max(16, (window.innerWidth - cardW) / 2);
-    top  = window.innerHeight / 2 - 110;
+    // If the highlighted element is in the bottom nav (rect near bottom), float card
+    // in the upper third of the screen so it doesn't overlap the ring
+    if (rect && rect.top > window.innerHeight * 0.6) {
+      top = Math.max(80, Math.round(window.innerHeight * 0.22));
+    } else {
+      top = Math.max(80, window.innerHeight / 2 - 130);
+    }
   }
 
   return (
@@ -388,9 +394,12 @@ function WelcomeScreen({ name, onStart, onSkip }: { name?: string; onStart: () =
       exit={{ opacity: 0, scale: 0.94, y: -18 }}
       transition={{ type: "spring", stiffness: 340, damping: 26 }}
       style={{
-        position: "fixed", left: "50%", top: "50%",
-        transform: "translate(-50%, -50%)",
-        width: "min(390px, 92vw)", zIndex: 170,
+        position: "fixed",
+        inset: 0,
+        margin: "auto",
+        width: "min(390px, 88vw)",
+        height: "fit-content",
+        zIndex: 170,
         background: "rgba(5,11,22,0.98)",
         border: "1px solid rgba(52,211,153,0.22)",
         borderRadius: 30, padding: "38px 34px",
@@ -469,13 +478,20 @@ export function OnboardingTour({
   const isAiStep   = step === 4;
 
   // ── Track nav element rect whenever active section changes ────────────────
+  // Uses querySelectorAll so on mobile we find the visible BottomNav item,
+  // not the hidden (0-width) Sidebar item which appears first in the DOM.
   useEffect(() => {
     if (!section) { setSectionRect(null); return; }
     const update = () => {
-      const el = document.querySelector(`[data-onboarding="${section.id}"]`);
-      if (!el) { setSectionRect(null); return; }
-      const r = el.getBoundingClientRect();
-      setSectionRect(r.width > 4 ? r : null);
+      const els = document.querySelectorAll(`[data-onboarding="${section.id}"]`);
+      let best: DOMRect | null = null;
+      els.forEach(el => {
+        const r = el.getBoundingClientRect();
+        if (r.width > 4 && r.height > 4 && (!best || r.width * r.height > best.width * best.height)) {
+          best = r;
+        }
+      });
+      setSectionRect(best);
     };
     update();
     window.addEventListener("resize", update);

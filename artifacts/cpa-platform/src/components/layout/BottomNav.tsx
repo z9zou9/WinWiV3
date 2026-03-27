@@ -67,6 +67,7 @@ export function BottomNav() {
                 data-onboarding={
                   item.href === "/offers" ? "earn"
                   : item.href === "/withdrawals" ? "cashout"
+                  : item.href === "/profile" ? "profile"
                   : undefined
                 }
                 className="relative flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-xl min-w-[52px]"
