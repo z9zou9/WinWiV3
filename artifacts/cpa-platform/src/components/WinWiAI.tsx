@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Send, ShieldAlert, ShieldCheck, Shield, Loader2, CornerDownLeft, Sparkles } from "lucide-react";
+import { X, Send, ShieldAlert, ShieldCheck, Shield, Loader2, CornerDownLeft, Sparkles, ChevronLeft } from "lucide-react";
 import { WinWiLogo } from "./WinWiLogo";
 
 // ─── Sound engine (Web Audio API — no files needed) ───────────────────────────
@@ -971,11 +971,42 @@ export function WinWiAI() {
                       </motion.div>
                     </div>
 
-                    <PressButton onClick={handleClose}
-                      className="w-7 h-7 rounded-full flex items-center justify-center"
-                      style={{ background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.09)" }}>
-                      <X className="w-3.5 h-3.5 text-white/50" />
-                    </PressButton>
+                    <div className="flex items-center gap-2">
+                      <AnimatePresence>
+                        {messages.length > 0 && (
+                          <motion.button
+                            key="back-btn"
+                            initial={{ opacity: 0, scale: 0.75, x: 10 }}
+                            animate={{ opacity: 1, scale: 1, x: 0 }}
+                            exit={{ opacity: 0, scale: 0.75, x: 10 }}
+                            transition={{ type: "spring", stiffness: 500, damping: 28 }}
+                            onClick={() => {
+                              playClick();
+                              if (abortRef.current) abortRef.current.abort();
+                              setMessages([]);
+                              setLoading(false);
+                              setInput("");
+                            }}
+                            whileTap={{ scale: 0.88 }}
+                            whileHover={{ scale: 1.08, background: "rgba(16,185,129,0.15)", borderColor: "rgba(16,185,129,0.35)" }}
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold"
+                            style={{
+                              background: "rgba(255,255,255,0.06)",
+                              border: "1px solid rgba(255,255,255,0.1)",
+                              color: "rgba(255,255,255,0.6)",
+                            }}>
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                            Back
+                          </motion.button>
+                        )}
+                      </AnimatePresence>
+
+                      <PressButton onClick={handleClose}
+                        className="w-7 h-7 rounded-full flex items-center justify-center"
+                        style={{ background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.09)" }}>
+                        <X className="w-3.5 h-3.5 text-white/50" />
+                      </PressButton>
+                    </div>
                   </div>
                 </div>
 

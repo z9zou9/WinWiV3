@@ -23,7 +23,7 @@ const groqClient = new OpenAI({
 
 // ─── Models ───────────────────────────────────────────────────────────────────
 const GEMINI_MODEL = "gemini-2.5-flash";
-const LLAMA_MODEL = "llama-4-maverick-17b-128e-instruct";
+const LLAMA_MODEL = "llama-3.3-70b-versatile";
 
 // ─── Static Platform Knowledge ────────────────────────────────────────────────
 const PLATFORM_KNOWLEDGE = `
