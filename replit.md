@@ -120,23 +120,37 @@ React hook (`useAuth`) for Replit OIDC authentication flow.
 
 ## Config / Secrets
 
-**All API keys and secrets are stored in the Neon database** (`platform_settings` table) — not in Replit environment variables. On first startup, the server auto-seeds any env vars it finds into the database, then reads exclusively from there. This makes the platform portable across environments.
+Sensitive secrets are stored in **environment variables** (Replit Secrets panel). Non-sensitive app settings are stored in the **Neon database** (`platform_settings` table).
 
-### Only required env var
+### Sensitive secrets (env vars via `process.env`)
 | Secret | Purpose |
 |--------|---------|
-| `NEON_DATABASE_URL` | Neon PostgreSQL connection string (needed to connect to DB where all other config is stored) |
+| `NEON_DATABASE_URL` | Neon PostgreSQL connection string |
+| `GROQ_API_KEY` | Groq inference for AI chat (Llama 3.3 70B) |
+| `LLAMA_API_KEY` | Reserved for future LLM provider |
+| `SCAMALYTICS_API_KEY` | IP risk scoring |
+| `ADSWEDMEDIA_API_KEY` | Adswedmedia offerwall public key |
+| `ADSWEDMEDIA_SECRET_KEY` | Adswedmedia offerwall secret |
+| `ADTOWALL_API_KEY` | AdTowall HMAC postback verification |
+| `ZADFLY_API_KEY` | Zadfly offerwall API key |
+| `ZADFLY_SECRET_KEY` | Zadfly secret key |
+| `PLAYTIME_SECRET_KEY` | Playtime postback signature verification |
+| `FLEXWALL_API_KEY` | FlexWall offerwall API key |
+| `POSTBACK_SECRET` | Generic postback verification secret |
+| `SESSION_SECRET` | Express session signing (currently unused) |
 
-### Config stored in Neon (`platform_settings` table)
-The following keys are loaded at startup via `loadConfig()` → `cfg("KEY_NAME")`:
-- `GROQ_API_KEY` — Groq inference for AI chat (Llama 3.3 70B)
-- `SCAMALYTICS_API_KEY`, `SCAMALYTICS_USER_ID` — IP risk scoring
-- `OFFERY_APP_ID`, `ADSWEDMEDIA_API_KEY`, `ADSWEDMEDIA_SECRET_KEY`, `ADTOWALL_API_KEY`, `ADTOWALL_WALL_ID`, `ZADFLY_API_KEY`, `ZADFLY_SECRET_KEY`, `PIXYLABS_APP_ID`, `PLAYTIME_APP_ID`, `PLAYTIME_SECRET_KEY`, `FLEXWALL_API_KEY`, `TASKWALL_APP_ID` — Offerwall network credentials
-- `POSTBACK_SECRET`, `LLAMA_API_KEY` — Other platform secrets
+### Non-sensitive app settings (Neon DB via `cfg()`)
+Loaded at startup via `loadConfig()`. These are public IDs, not secrets:
+- `ADTOWALL_WALL_ID` — Public wall ID for offerwall URL
+- `OFFERY_APP_ID` — Offery public app ID
+- `PIXYLABS_APP_ID` — Pixylabs public app ID
+- `PLAYTIME_APP_ID` — Playtime public app ID
+- `TASKWALL_APP_ID` — Taskwall public app ID
+- `SCAMALYTICS_USER_ID` — Scamalytics public user ID
 
-### Admin config management
-- `GET /api/admin/config` — View all config keys (values masked)
-- `PUT /api/admin/config` `{ key, value }` — Update a config key at runtime (no restart needed)
+### Admin settings management
+- `GET /api/admin/settings` — View all non-sensitive app settings
+- `PUT /api/admin/settings` `{ key, value }` — Update a setting at runtime (no restart needed)
 
 ### Postback URLs (configure in each network's dashboard)
 | Network | Postback URL |

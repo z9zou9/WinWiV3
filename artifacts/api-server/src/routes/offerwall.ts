@@ -124,11 +124,11 @@ function p(raw: Record<string, string>, key: string): string | undefined {
 
 router.get("/offerwall/status", (_req: Request, res: Response) => {
   res.json({
-    adswedmedia: !!cfg("ADSWEDMEDIA_API_KEY"),
-    flexwall: !!cfg("FLEXWALL_API_KEY"),
+    adswedmedia: !!process.env.ADSWEDMEDIA_API_KEY,
+    flexwall: !!process.env.FLEXWALL_API_KEY,
     playtime: !!cfg("PLAYTIME_APP_ID"),
     adtowall: !!cfg("ADTOWALL_WALL_ID"),
-    zadfly: !!cfg("ZADFLY_API_KEY"),
+    zadfly: !!process.env.ZADFLY_API_KEY,
     offery: !!cfg("OFFERY_APP_ID"),
     pixylabs: !!cfg("PIXYLABS_APP_ID"),
     taskwall: !!cfg("TASKWALL_APP_ID"),
@@ -141,7 +141,7 @@ router.get("/offerwall/zadfly-url", (req: Request, res: Response) => {
     return;
   }
 
-  const apiKey = cfg("ZADFLY_API_KEY");
+  const apiKey = process.env.ZADFLY_API_KEY;
   if (!apiKey) {
     res.status(503).json({ error: "Zadfly not configured" });
     return;
@@ -396,7 +396,7 @@ router.get("/offerwall/flexwall-url", (req: Request, res: Response) => {
     return;
   }
 
-  const apiKey = cfg("FLEXWALL_API_KEY");
+  const apiKey = process.env.FLEXWALL_API_KEY;
   if (!apiKey) {
     res.status(503).json({ error: "FlexWall not configured" });
     return;
@@ -447,7 +447,7 @@ router.get("/offerwall/pixylabs-offers", async (req: Request, res: Response) => 
   const userId = encodeURIComponent(req.user.id);
 
   try {
-    const feedUrl = `https://feed.skylup.swaarm-clients.com/feed/v1.2/ads?api_key=${apiKey}`;
+    const feedUrl = `https://feed.skylup.swaarm-clients.com/feed/v1.2/ads?api_key=${encodeURIComponent(apiKey)}`;
     const response = await fetch(feedUrl, {
       headers: { "Accept": "application/json" },
       signal: AbortSignal.timeout(10000),
@@ -495,7 +495,7 @@ router.get("/offerwall/pixylabs-offers", async (req: Request, res: Response) => 
 });
 
 router.get("/postback/flexwall", async (req: Request, res: Response) => {
-  const apiKey = cfg("FLEXWALL_API_KEY");
+  const apiKey = process.env.FLEXWALL_API_KEY;
 
   const raw = req.query as Record<string, string>;
   const user_id = p(raw, "user_id");
@@ -591,7 +591,7 @@ router.get("/postback/flexwall", async (req: Request, res: Response) => {
 
 router.get("/postback/playtime", async (req: Request, res: Response) => {
   const appId = cfg("PLAYTIME_APP_ID");
-  const secretKey = cfg("PLAYTIME_SECRET_KEY");
+  const secretKey = process.env.PLAYTIME_SECRET_KEY;
 
   const raw = req.query as Record<string, string>;
 
@@ -1182,7 +1182,7 @@ router.get("/offerwall/adswedmedia-url", (req: Request, res: Response) => {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
-  const publicKey = cfg("ADSWEDMEDIA_API_KEY");
+  const publicKey = process.env.ADSWEDMEDIA_API_KEY;
   if (!publicKey) {
     res.status(503).json({ error: "Adswedmedia not configured" });
     return;

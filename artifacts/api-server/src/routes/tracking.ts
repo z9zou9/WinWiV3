@@ -3,7 +3,6 @@ import { db, offersTable, offerClicksTable, conversionsTable, userProfilesTable,
 import { eq, and, sql } from "drizzle-orm";
 import crypto from "crypto";
 import { logger } from "../lib/logger";
-import { cfg } from "../lib/config.js";
 
 const router: IRouter = Router();
 
@@ -132,7 +131,7 @@ router.post("/offers/:offerId/click/:clickId/started", async (req: Request, res:
 });
 
 router.get("/track/postback", async (req: Request, res: Response) => {
-  const secret = cfg("POSTBACK_SECRET");
+  const secret = process.env.POSTBACK_SECRET;
   const isDev = process.env.NODE_ENV !== "production";
   if (secret) {
     const provided = req.query.secret;

@@ -1,7 +1,7 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import type { AuthUser } from "@workspace/api-zod";
 import { logger } from "../lib/logger";
-import { getAllConfig, setCfg, getConfigKeys } from "../lib/config.js";
+import { getAllSettings, setCfg } from "../lib/config.js";
 import {
   db,
   usersTable,
@@ -893,12 +893,12 @@ function formatOffer(offer: typeof offersTable.$inferSelect) {
   };
 }
 
-router.get("/admin/config", async (req: Request, res: Response) => {
+router.get("/admin/settings", async (req: Request, res: Response) => {
   if (!(await requireAdmin(req, res))) return;
-  res.json(getAllConfig());
+  res.json(getAllSettings());
 });
 
-router.put("/admin/config", async (req: Request, res: Response) => {
+router.put("/admin/settings", async (req: Request, res: Response) => {
   if (!(await requireAdmin(req, res))) return;
   const { key, value } = req.body as { key: string; value: string };
   if (!key || typeof value !== "string") {
@@ -907,11 +907,12 @@ router.put("/admin/config", async (req: Request, res: Response) => {
   }
   try {
     await setCfg(key, value);
-    logger.info({ key }, "Admin updated config key");
+    logger.info({ key }, "Admin updated app setting");
     res.json({ success: true });
-  } catch (err) {
-    logger.error({ err, key }, "Failed to update config");
-    res.status(500).json({ error: "Failed to update" });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to update";
+    logger.error({ err, key }, "Failed to update setting");
+    res.status(400).json({ error: message });
   }
 });
 
