@@ -574,9 +574,14 @@ router.get("/ai/ip-check", async (req: Request, res: Response) => {
   const detectedVpn = isVpn || isProxy || isTor || isHosting;
   const vpnStatus: "Clean" | "Detected" = detectedVpn ? "Detected" : "Clean";
 
-  // Only apply fallback score when Scamalytics didn't respond — never overwrite a real score
   if (!scamSuccess) {
+    // Scamalytics unavailable — use signal-based fallback
     score = detectedVpn ? 85 : isMobile ? 8 : 12;
+  } else if (detectedVpn && score < 55) {
+    // Scamalytics returned a low/zero score but proxy/VPN signals fired from ip-api.com.
+    // They disagree — trust the detection flags and floor the score at 70 so the gauge
+    // reflects the real risk instead of showing 0.
+    score = Math.max(score, 70);
   }
 
   const risk: "low" | "medium" | "high" = score <= 25 ? "low" : score <= 75 ? "medium" : "high";
@@ -585,7 +590,7 @@ router.get("/ai/ip-check", async (req: Request, res: Response) => {
     ip, maskedIp, score, risk, vpnStatus,
     isVpn, isProxy, isTor, isDatacenter,
     country, countryCode, city, isp,
-    ...(scamError && score === 0 ? { error: scamError } : {}),
+    ...(scamError ? { error: scamError } : {}),
   });
 });
 
