@@ -677,7 +677,7 @@ export function WinWiAI({ hideButton = false }: { hideButton?: boolean }) {
   useEffect(() => {
     if (!open) return;
     setMounted(false);
-    setTimeout(() => { setMounted(true); inputRef.current?.focus(); }, 150);
+    setTimeout(() => { setMounted(true); }, 150);
 
     if (!ctxFetched.current) {
       ctxFetched.current = true;
