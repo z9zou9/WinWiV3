@@ -1,7 +1,64 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Send, ShieldAlert, ShieldCheck, Shield, Loader2, Sparkles } from "lucide-react";
+import { X, Send, ShieldAlert, ShieldCheck, Shield, Loader2, CornerDownLeft } from "lucide-react";
 import { WinWiLogo } from "./WinWiLogo";
+
+// ─── Sound engine (Web Audio API — no files needed) ───────────────────────────
+function useAISound() {
+  const acRef = useRef<AudioContext | null>(null);
+  const getAc = () => {
+    if (!acRef.current || acRef.current.state === "closed") acRef.current = new AudioContext();
+    if (acRef.current.state === "suspended") acRef.current.resume();
+    return acRef.current;
+  };
+
+  const playOpen = useCallback(() => {
+    try {
+      const ac = getAc(); const t = ac.currentTime;
+      // Two ascending sine tones — soft rising chime
+      ([[392, 0, 0.14, 0.12], [587, 0.1, 0.22, 0.16], [784, 0.2, 0.3, 0.1]] as [number,number,number,number][]).forEach(([freq, start, dur, pk]) => {
+        const osc = ac.createOscillator(); const g = ac.createGain();
+        osc.connect(g); g.connect(ac.destination);
+        osc.type = "sine"; osc.frequency.value = freq;
+        g.gain.setValueAtTime(0, t + start);
+        g.gain.linearRampToValueAtTime(pk, t + start + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.001, t + start + dur);
+        osc.start(t + start); osc.stop(t + start + dur + 0.01);
+      });
+    } catch {}
+  }, []);
+
+  const playClose = useCallback(() => {
+    try {
+      const ac = getAc(); const t = ac.currentTime;
+      // Single descending tone
+      const osc = ac.createOscillator(); const g = ac.createGain();
+      osc.connect(g); g.connect(ac.destination);
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(520, t);
+      osc.frequency.exponentialRampToValueAtTime(260, t + 0.22);
+      g.gain.setValueAtTime(0.12, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+      osc.start(t); osc.stop(t + 0.26);
+    } catch {}
+  }, []);
+
+  const playClick = useCallback(() => {
+    try {
+      const ac = getAc(); const t = ac.currentTime;
+      const buf = ac.createBuffer(1, Math.ceil(ac.sampleRate * 0.04), ac.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.25 * (1 - i / d.length);
+      const src = ac.createBufferSource(); const g = ac.createGain();
+      const flt = ac.createBiquadFilter(); flt.type = "highpass"; flt.frequency.value = 1200;
+      src.buffer = buf; src.connect(flt); flt.connect(g); g.connect(ac.destination);
+      g.gain.setValueAtTime(0.7, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+      src.start(t);
+    } catch {}
+  }, []);
+
+  return { playOpen, playClose, playClick };
+}
 
 const API_BASE = `${import.meta.env.BASE_URL}api`.replace(/\/+/g, "/").replace(/^\//, "/");
 
@@ -612,6 +669,10 @@ export function WinWiAI() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const ctxFetched = useRef(false);
+  const { playOpen, playClose, playClick } = useAISound();
+
+  const handleOpen = useCallback(() => { playOpen(); setOpen(true); }, [playOpen]);
+  const handleClose = useCallback(() => { playClose(); setOpen(false); }, [playClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -825,7 +886,7 @@ export function WinWiAI() {
                 style={{ background: "radial-gradient(circle, rgba(16,185,129,0.25) 0%, transparent 70%)" }}
                 animate={{ scale: [1, 2, 1], opacity: [0.4, 0, 0.4] }}
                 transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut", delay: 0.7 }} />
-              <PressButton onClick={() => setOpen(true)}
+              <PressButton onClick={handleOpen}
                 className="relative w-14 h-14 rounded-full flex items-center justify-center"
                 style={{
                   background: "linear-gradient(145deg, #10b981 0%, #059669 50%, #0d9488 100%)",
@@ -851,7 +912,7 @@ export function WinWiAI() {
               transition={{ duration: 0.2 }}
               className="fixed inset-0 z-40 lg:hidden"
               style={{ background: "rgba(0,0,0,0.5)", backdropFilter: "blur(4px)" }}
-              onClick={() => setOpen(false)} />
+              onClick={handleClose} />
 
             <motion.div key="panel"
               initial={{ opacity: 0, y: 80, scale: 0.88 }}
@@ -910,7 +971,7 @@ export function WinWiAI() {
                       </motion.div>
                     </div>
 
-                    <PressButton onClick={() => setOpen(false)}
+                    <PressButton onClick={handleClose}
                       className="w-7 h-7 rounded-full flex items-center justify-center"
                       style={{ background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.09)" }}>
                       <X className="w-3.5 h-3.5 text-white/50" />
@@ -957,7 +1018,7 @@ export function WinWiAI() {
                               transition={{ delay: 0.22 + i * 0.055, type: "spring", stiffness: 520, damping: 26 }}
                               whileTap={{ scale: 0.95 }}
                               whileHover={{ scale: 1.02 }}
-                              onClick={() => sendMessage(a.msg)}
+                              onClick={() => { playClick(); sendMessage(a.msg); }}
                               disabled={loading}
                               className="flex items-center gap-2 text-left px-3 py-2.5 rounded-xl transition-colors disabled:pointer-events-none"
                               style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}
@@ -993,7 +1054,7 @@ export function WinWiAI() {
                 </div>
 
                 {/* Input */}
-                <div className="flex-shrink-0 p-3.5" style={{ borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+                <div className="flex-shrink-0 px-3.5 pt-3 pb-2" style={{ borderTop: "1px solid rgba(255,255,255,0.06)" }}>
                   <motion.div
                     className="flex items-end gap-2.5 rounded-2xl px-4 py-2.5 transition-all"
                     style={GLASS.input}
@@ -1010,7 +1071,7 @@ export function WinWiAI() {
                       style={{ minHeight: 22 }}
                     />
                     <PressButton
-                      onClick={() => sendMessage(input)}
+                      onClick={() => { playClick(); sendMessage(input); }}
                       disabled={!input.trim() || loading}
                       className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors disabled:opacity-30"
                       style={{
@@ -1023,6 +1084,29 @@ export function WinWiAI() {
                         : <Send className="w-3.5 h-3.5 text-white" />}
                     </PressButton>
                   </motion.div>
+
+                  {/* Return button — centered below input */}
+                  <div className="flex justify-center mt-2 mb-0.5">
+                    <motion.button
+                      onClick={() => { playClick(); sendMessage(input); }}
+                      disabled={!input.trim() || loading}
+                      whileTap={{ scale: 0.93, y: 1 }}
+                      whileHover={{ scale: 1.04 }}
+                      className="flex items-center gap-1.5 px-5 py-1.5 rounded-xl text-[11px] font-semibold tracking-wide disabled:opacity-25 disabled:pointer-events-none transition-all"
+                      style={{
+                        background: input.trim() && !loading
+                          ? "linear-gradient(135deg, rgba(16,185,129,0.18), rgba(13,148,136,0.12))"
+                          : "rgba(255,255,255,0.04)",
+                        border: input.trim() && !loading
+                          ? "1px solid rgba(16,185,129,0.35)"
+                          : "1px solid rgba(255,255,255,0.07)",
+                        color: input.trim() && !loading ? "#34d399" : "rgba(255,255,255,0.25)",
+                        boxShadow: input.trim() && !loading ? "0 0 12px rgba(16,185,129,0.12)" : "none",
+                      }}>
+                      <CornerDownLeft className="w-3 h-3" />
+                      Return
+                    </motion.button>
+                  </div>
                 </div>
               </div>
             </motion.div>

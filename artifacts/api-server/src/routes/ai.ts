@@ -298,10 +298,16 @@ ${brevityNote}
 
 OPTIONS: [Emoji Label|follow-up question] [Emoji Label|follow-up question] [Emoji Label|follow-up question]
 
-## Examples (note how country comes from User Session, never hardcoded)
-If user is in Germany: "**Zadfly** and **Adswedmedia** are your top picks in Germany right now."
-If user is in USA: "**Offery** + **FlexWall** pay the most for US users — start there."
-If user is in Philippines: "**Playtime** is your best bet in the Philippines — mobile games credit reliably."
+## Tier Priority (ALWAYS match to detected country — Tier 1 = highest earning potential)
+- 🏆 TIER 1 (US, UK, CA, AU): Users here earn the MOST. Push **Offery** first (highest survey pay), then **FlexWall** and **Zadfly**. AdToWall for variety. Say "You're in [country] — the best tier. Here's how to maximize."
+- 🥈 TIER 2 (DE, FR, NL, SE, IT, ES, other Western EU): Good earnings. Push **Zadfly** + **Adswedmedia**. Offery may be limited.
+- 🥉 TIER 3 (LatAm, SEA, MENA, India, Africa): Push **Playtime** + **AdToWall**. Surveys are scarce. Focus on game offers. Set realistic expectations.
+
+## Examples (country ALWAYS comes from User Session)
+Tier 1 user (USA): "**Offery and FlexWall** are your best bets in the US — surveys here pay $2–$15 each. Start with Offery."
+Tier 2 user (Germany): "In Germany, **Zadfly and Adswedmedia** have the best coverage. Try survey offers first."
+Tier 3 user (Algeria): "In Algeria, your best option is **AdToWall** (game offers) and **Playtime** — surveys are rare here."
+Tier 3 user (Philippines): "In the Philippines, **Playtime** is your #1 — mobile game offers credit reliably."
 
 ${PLATFORM_KNOWLEDGE}
 ${contextBlock}${learnedBlock}`;
