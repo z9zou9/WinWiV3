@@ -447,6 +447,7 @@ router.get("/ai/ip-check", async (req: Request, res: Response) => {
   const scamUser = process.env.SCAMALYTICS_USER_ID ?? "69c532557c332";
 
   let score = 0, isVpn = false, isTor = false, isDatacenter = false;
+  let scamSuccess = false;
   let scamError: string | undefined;
 
   if (scamKey) {
@@ -461,9 +462,8 @@ router.get("/ai/ip-check", async (req: Request, res: Response) => {
           isVpn = d.is_vpn === "1" || d.is_vpn === true;
           isTor = d.is_tor === "1" || d.is_tor === true;
           isDatacenter = d.is_datacenter === "1" || d.is_datacenter === true;
-          // Override ip-api proxy detection with Scamalytics if available
           isProxy = isProxy || d.is_proxy === "1" || d.is_proxy === true;
-          // Country from Scamalytics if ip-api didn't get it
+          scamSuccess = true;
           if (country === "Unknown") {
             country = (d.country_name as string) ?? "Unknown";
             countryCode = (d.country_code as string) ?? countryCode;
@@ -479,19 +479,16 @@ router.get("/ai/ip-check", async (req: Request, res: Response) => {
     }
   }
 
-  // Build risk level from combined signals
+  // Build risk level
   const detectedVpn = isVpn || isProxy || isTor || isHosting;
-  let risk: "low" | "medium" | "high";
-  if (score > 0) {
-    risk = score <= 25 ? "low" : score <= 75 ? "medium" : "high";
-  } else {
-    risk = detectedVpn ? "high" : isMobile ? "low" : "low";
-  }
   const vpnStatus: "Clean" | "Detected" = detectedVpn ? "Detected" : "Clean";
 
-  // If score is 0 and vpn detected, bump score for display
-  if (score === 0 && detectedVpn) score = 85;
-  if (score === 0 && !detectedVpn) score = isMobile ? 8 : 12;
+  // Only apply fallback score when Scamalytics didn't respond — never overwrite a real score
+  if (!scamSuccess) {
+    score = detectedVpn ? 85 : isMobile ? 8 : 12;
+  }
+
+  const risk: "low" | "medium" | "high" = score <= 25 ? "low" : score <= 75 ? "medium" : "high";
 
   res.json({
     ip, maskedIp, score, risk, vpnStatus,
